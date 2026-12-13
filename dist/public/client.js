@@ -231,8 +231,8 @@
     const w = window.innerWidth || 1280;
     if (w <= 768) return Math.max(1, cfg.mobileCols);
     if (w <= 1024) return Math.max(1, cfg.tabletCols);
-    if (w >= 1920) return Math.max(2, cfg.tvCols);
-    return Math.max(1, cfg.desktopCols);
+    if (w >= 1600) return Math.max(4, cfg.tvCols);
+    return Math.max(3, cfg.desktopCols);
   }
 
   function applyVisualVars() {
