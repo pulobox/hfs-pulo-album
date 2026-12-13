@@ -1532,9 +1532,14 @@
       displayList.forEach((item, index) => {
         grid.appendChild(createCardElement(item, index));
       });
-    }
+ }
 
     setupProgressiveImages(albumRoot);
+
+    window.scrollTo({ top: window.scrollY, left: 0, behavior: 'instant' });
+    if (albumRoot && albumRoot.parentElement) {
+      albumRoot.parentElement.scrollLeft = 0;
+    }
   }
 
   function findNavTarget() {
