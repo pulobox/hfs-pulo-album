@@ -268,3 +268,53 @@ html.pulo-album-mode .pulo-album-hidden-native {
   visibility: visible !important;
   cursor: pointer;
 }
+
+.pulo-album-container {
+  position: relative;
+  left: 0;
+  transform: none;
+  z-index: 2;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  margin: 8px 0 24px;
+  padding: 10px;
+}
+
+@media (min-width: 769px) {
+  .pulo-album-container {
+    max-width: 1600px;
+    margin: 12px auto 32px;
+    padding: 16px;
+  }
+}
+
+
+@media (max-width: 768px) {
+  .pulo-album-container {
+    margin-top: 2px !important;
+    margin-bottom: 16px !important;
+    padding: 8px !important;
+  }
+
+  .pulo-album-toolbar {
+    padding-bottom: 8px !important;
+    margin-bottom: 8px !important;
+  }
+}
+
+
+.pulo-album-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media (min-width: 1025px) {
+  .pulo-album-container {
+    margin: 10px 12px 28px !important;
+    width: calc(100% - 24px) !important;
+    max-width: none !important;
+  }
+}
