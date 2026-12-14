@@ -8,15 +8,6 @@ exports.apiRequired = 9.6
 exports.repo = "pulobox/hfs-pulo-album"
 
 exports.config = {
-    minImagesToShow: {
-        label: '顯示相簿按鈕的最少圖片數 / Min Images to Show Button',
-        type: 'number',
-        defaultValue: 1,
-        min: 1,
-        max: 100,
-        frontend: true,
-        helperText: '目前資料夾至少有幾張圖片時，才在工具列顯示「相簿」切換鈕（預設 1 張）'
-    },
     desktopCols: {
         label: '電腦端每列欄數 / Desktop Columns',
         type: 'number',
