@@ -6,7 +6,7 @@
 
 [![HFS Version](https://img.shields.io/badge/HFS-3.0%2B%20(API%209.6)-blue.svg)](https://github.com/rejetto/hfs)
 [![Version](https://img.shields.io/badge/version-1.0-green.svg)]()
-[![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)]()
+[![License](https://img.shields.io/badge/license-MIT%20with%20Attribution-lightgrey.svg)]()
 
 [繁體中文](#繁體中文) | [English](#english)
 
@@ -94,7 +94,9 @@ A：點擊縮圖、預覽圖、影片預覽或媒體圖示區域會進入相簿�
 
 ### 授權條款
 
-本專案程式碼採用 [MIT License](https://opensource.org/licenses/MIT) 授權釋出，歡迎自由使用與改作。
+本專案程式碼採用附帶署名要求的 **MIT License** 授權釋出，歡迎自由使用、複製或改作；惟在使用、複製、修改、散布或基於本專案開發（包含主要部分）時，**必須在明顯處（如說明文件、致謝名單或程式碼註解）清楚註明原始出處與原作者（`"pulo"`）**。
+
+免責聲明：本專案按「現狀」提供，不附帶任何明示或暗示的擔保，使用者需自行承擔使用與修改之風險。
 
 ---
 
@@ -180,4 +182,6 @@ A: Clicking thumbnails, previews, video previews, or media icon areas opens the 
 
 ### License
 
-Released under the [MIT License](https://opensource.org/licenses/MIT).
+Released under an attribution-required **MIT License**; you are free to use, copy, or modify the code, provided that any use, copying, modification, distribution, or derivative work (including substantial portions) clearly credits and attributes the original source and author (`"pulo"`) in a visible place such as documentation, credits, or source comments.
+
+Disclaimer: Provided "as is" without warranty of any kind. Users assume all risks associated with using or modifying this Software.
