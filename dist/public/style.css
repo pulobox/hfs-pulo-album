@@ -363,3 +363,37 @@ html.pulo-album-mode #pulo-album-root,
 body.pulo-album-mode #pulo-album-root {
   padding-bottom: 16px;
 }
+
+
+
+
+html.pulo-album-mode .list-wrapper {
+  padding-top: 0 !important;
+}
+
+html.pulo-album-mode #pulo-album-root.pulo-album-container {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+html.pulo-album-mode .pulo-album-toolbar,
+html.pulo-album-mode .pulo-album-controls {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  min-height: 0 !important;
+}
+
+html.pulo-album-mode .pulo-album-grid {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+
+/* 相簿模式隱藏上方功能列並收緊頂部留白 */
+html.pulo-album-mode header {
+  display: none !important;
+}
+
+html.pulo-album-mode .list-wrapper {
+  padding-top: 0 !important;
+}
