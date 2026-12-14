@@ -1918,3 +1918,43 @@
     boot();
   }
 })();
+
+
+
+function hideDownloadExtensionOverlays() {
+    const keywords = /mister download|neat download|下載 .*mp4|下載原圖.*mp4|拖曳圖示可將其移至其他角落|移至影片外側/i;
+
+    const allEls = Array.from(document.querySelectorAll('body *'));
+    for (const el of allEls) {
+      if (!el || el.nodeType !== 1) continue;
+      if (el.closest('#pulo-album-root, #pulo-album-menubar-group, #pulo-lightbox')) continue;
+      if (el.id === 'root' || el.tagName === 'BODY' || el.tagName === 'HTML') continue;
+
+      const txt = (el.innerText || el.textContent || '').trim();
+      const shadowTxt = el.shadowRoot ? (el.shadowRoot.textContent || '') : '';
+      const matched = keywords.test(txt) || keywords.test(shadowTxt);
+
+      if (matched) {
+        let target = el;
+        while (
+          target.parentElement &&
+          target.parentElement !== document.body &&
+          target.parentElement.id !== 'root' &&
+          (target.parentElement.innerText || target.parentElement.textContent || '').trim().length <= txt.length + 50
+        ) {
+          target = target.parentElement;
+        }
+        target.style.setProperty('display', 'none', 'important');
+        target.style.setProperty('visibility', 'hidden', 'important');
+        target.style.setProperty('pointer-events', 'none', 'important');
+        target.setAttribute('aria-hidden', 'true');
+      }
+    }
+  }
+
+  setInterval(() => {
+    if (document.hidden) return;
+    if (document.getElementById('pulo-lightbox') || document.getElementById('pulo-album-root')) {
+      hideDownloadExtensionOverlays();
+    }
+  }, 500);
