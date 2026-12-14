@@ -318,3 +318,34 @@ html.pulo-album-mode .pulo-album-hidden-native {
     max-width: none !important;
   }
 }
+
+
+/* 讓相簿瀏覽區緊貼上方功能列且上下空間對稱 */
+html.pulo-album-mode .list-wrapper {
+  padding-top: calc(var(--header-height, 36px) + 1px) !important;
+}
+
+html.pulo-album-mode #pulo-album-root.pulo-album-container {
+  margin-top: 0 !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+html.pulo-album-mode .pulo-album-container .pulo-album-grid,
+html.pulo-album-mode .pulo-album-container [class*="grid"],
+html.pulo-album-mode .pulo-album-container [class*="equal"] {
+  padding-top: 4px !important;
+}
+
+@media (max-width: 768px) {
+  html.pulo-album-mode .list-wrapper {
+    margin-top: 0 !important;
+    padding-top: calc(var(--header-height, 68px) + 2px) !important;
+  }
+
+  html.pulo-album-mode #pulo-album-root.pulo-album-container {
+    margin-top: 0 !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+}
