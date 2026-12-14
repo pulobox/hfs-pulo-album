@@ -349,3 +349,17 @@ html.pulo-album-mode .pulo-album-container [class*="equal"] {
     padding-bottom: 12px !important;
   }
 }
+
+html.pulo-album-mode footer,
+html.pulo-album-mode [class*="bottom-bar"],
+html.pulo-album-mode [class*="footer"],
+body.pulo-album-mode footer,
+body.pulo-album-mode [class*="bottom-bar"],
+body.pulo-album-mode [class*="footer"] {
+  display: none !important;
+}
+
+html.pulo-album-mode #pulo-album-root,
+body.pulo-album-mode #pulo-album-root {
+  padding-bottom: 16px;
+}
