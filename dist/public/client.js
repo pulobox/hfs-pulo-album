@@ -436,7 +436,6 @@
     if (!isSlideshowMode || !slideshowPlaying || viewList.length <= 1) return;
     const curItem = viewList[lightboxIndex];
     if (curItem && curItem.type === 'video') {
-      // 影片交由 <video> 播放並於 ended 事件自動接下一則，不以固定秒數中途截斷
       return;
     }
     slideshowTimer = setInterval(() => {
@@ -896,7 +895,6 @@
       const dist = Math.max(10, getTouchDistance(t1, t2));
       const mid = getTouchMidpoint(t1, t2);
       const rawFactor = dist / pinchStartDist;
-      const hasZoomed = imgEl.dataset.lbHasZoomed === '1';
 
       let nextScale = Number((pinchStartScale * rawFactor).toFixed(3));
       nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
@@ -1047,7 +1045,6 @@
     });
   }
 
-  // 全域統一滾輪縮放與背景鎖定：直接讀取 imgEl.dataset 狀態，避免閉包狀態不同步
   window.addEventListener('wheel', (e) => {
     const lb = document.getElementById('pulo-lightbox');
     if (!lb || !lb.isConnected || isSlideshowMode) return;
@@ -1067,7 +1064,6 @@
     let curScale = Number(imgEl.dataset.lbScale) || 1;
     let curPanX = Number(imgEl.dataset.lbPanX) || 0;
     let curPanY = Number(imgEl.dataset.lbPanY) || 0;
-    const hasZoomed = imgEl.dataset.lbHasZoomed === '1';
 
     if (dy < 0) {
       const nextScale = Math.min(MAX_SCALE, Number((curScale + 0.25).toFixed(2)));
@@ -1281,7 +1277,6 @@
       vidEl.muted = false;
       vidEl.onended = advanceFromVideo;
       vidEl.ontimeupdate = () => {
-        // 部分異常封裝短片結尾時長標記不準或時間軸回跳時，接近結尾即安全推進下一則
         if (vidEl.duration && Number.isFinite(vidEl.duration) && vidEl.duration > 0.3) {
           if (vidEl.currentTime >= vidEl.duration - 0.12) {
             advanceFromVideo();
@@ -1293,7 +1288,6 @@
         const p = vidEl.play();
         if (p && typeof p.catch === 'function') {
           p.catch(() => {
-            // 瀏覽器若阻擋有聲自動播放，退回靜音自動播放確保畫面與輪播不卡住
             vidEl.muted = true;
             vidEl.play().catch(() => {});
           });
@@ -1532,7 +1526,7 @@
       displayList.forEach((item, index) => {
         grid.appendChild(createCardElement(item, index));
       });
- }
+    }
 
     setupProgressiveImages(albumRoot);
 
@@ -1700,7 +1694,6 @@
     const curKey = getCurRouteKey();
     const lbOpen = (lightboxIndex !== -1) || Boolean(document.getElementById('pulo-lightbox'));
 
-    // 1. 若目前在單圖燈箱或幻燈片模式：返回第一步先回到「圖影第一層」（相簿檢視層）
     if (lbOpen) {
       closeLightbox(true);
       lastPath = curKey;
@@ -1721,14 +1714,12 @@
       return;
     }
 
-    // 2. 若目前已在圖影第一層（相簿模式）且網址未切往其他目錄：返回第二步回到原生「列表」
     if (isAlbumMode && curKey === lastPath) {
       exitAlbumImmediately();
       syncMenuButton();
       return;
     }
 
-    // 3. 其餘情況走正常路由變更邏輯
     puloHistoryDepth = 0;
     onRouteChanged();
   }
@@ -1738,16 +1729,28 @@
 
   function isMediaPreviewClickTarget(clickedEl) {
     if (!clickedEl || clickedEl.nodeType !== 1) return false;
-    // 點擊縮圖、預覽圖、影片預覽或媒體圖示區域時才攔截進相簿；點擊檔名文字或操作按鈕時放行給 HFS3 原生子視窗
-    const mediaEl = clickedEl.closest('img, video, canvas, picture, .thumb, .thumbnail, .preview, [class*="thumb" i], [class*="preview" i]');
+    if (clickedEl.closest('button, input, select, textarea, label, [role="button"]')) return false;
+
+    const mediaEl = clickedEl.closest(
+      'img, video, canvas, picture, svg, [role="img"], .icon, .font-icon, .thumb, .thumbnail, .preview, [class*="thumb" i], [class*="preview" i], [class*="icon" i]'
+    );
     if (mediaEl) return true;
 
     const anchor = clickedEl.closest('a[href]');
     if (anchor) {
-      const hasVisualMedia = Boolean(anchor.querySelector('img, video, canvas, picture, .thumb, .thumbnail, .preview'));
-      const pureText = (anchor.textContent || '').trim();
+      const hasVisualMedia = Boolean(
+        anchor.querySelector('img, video, canvas, picture, svg, [role="img"], .icon, .font-icon, .thumb, .thumbnail, .preview, [class*="thumb" i], [class*="preview" i], [class*="icon" i]')
+      );
+      const pureText = (clickedEl.textContent || '').trim();
       if (hasVisualMedia && !pureText) return true;
     }
+
+    const row = clickedEl.closest('li, tr, .item, .entry, [role="listitem"]');
+    if (row && row.querySelector('img, video, canvas, picture, svg, [role="img"], .icon, .font-icon, .thumb, .thumbnail, .preview, [class*="thumb" i], [class*="preview" i], [class*="icon" i]')) {
+      const pureText = (clickedEl.textContent || '').trim();
+      if (!pureText) return true;
+    }
+
     return false;
   }
 
@@ -1809,6 +1812,8 @@
     if (hitIdx !== -1) {
       e.preventDefault();
       e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      dismissConflictingOverlays();
       currentImages = list;
       isAlbumMode = true;
       if (!layoutStyle) layoutStyle = 'masonry';
