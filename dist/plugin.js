@@ -3,7 +3,7 @@
 // =========================================================================
 
 exports.description = "pulo-album（深色畫廊・工具列一鍵相簿檢視引擎）"
-exports.version = 1.0
+exports.version = 2.0
 exports.apiRequired = 9.6
 exports.repo = "pulobox/hfs-pulo-album"
 
