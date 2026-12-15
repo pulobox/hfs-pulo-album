@@ -14,7 +14,92 @@
     return VID_EXT_REGEX.test(nameOrPath || '') ? 'video' : 'image';
   }
 
-  let puloHistoryDepth = 0; // 0: native list, 1: album grid, 2: lightbox/slideshow
+  let autoFullscreenByAlbum = false;
+
+  function getFullscreenElement() {
+    return document.fullscreenElement
+      || document.webkitFullscreenElement
+      || document.mozFullScreenElement
+      || document.msFullscreenElement
+      || null;
+  }
+
+  function enterAlbumFullscreen() {
+    try {
+      if (getFullscreenElement()) return;
+      const el = document.documentElement;
+      const req = el.requestFullscreen
+        || el.webkitRequestFullscreen
+        || el.mozRequestFullScreen
+        || el.msRequestFullscreen;
+      if (typeof req !== 'function') return;
+
+      autoFullscreenByAlbum = true;
+      const res = req.call(el);
+      if (res && typeof res.then === 'function') {
+        res.then(
+          () => { autoFullscreenByAlbum = Boolean(getFullscreenElement()); },
+          () => { autoFullscreenByAlbum = false; }
+        );
+      }
+    } catch (e) {
+      autoFullscreenByAlbum = false;
+    }
+  }
+
+  function exitAlbumFullscreenIfAuto() {
+    try {
+      const fsEl = getFullscreenElement();
+      if (fsEl) {
+        const ext = document.exitFullscreen
+          || document.webkitExitFullscreen
+          || document.mozCancelFullScreen
+          || document.msExitFullscreen;
+        if (typeof ext === 'function') {
+          const res = ext.call(document);
+          if (res && typeof res.catch === 'function') {
+            res.catch(() => {});
+          }
+        }
+      }
+    } catch (e) {}
+    autoFullscreenByAlbum = false;
+  }
+
+  let reopenAlbumFsAfterLbEsc = false;
+
+  function onFullscreenChange() {
+    const fsNow = getFullscreenElement();
+    if (!fsNow) {
+      const wasAutoAlbumFs = autoFullscreenByAlbum;
+      autoFullscreenByAlbum = false;
+      const lbOpen = (lightboxIndex !== -1) || Boolean(document.getElementById('pulo-lightbox'));
+      if (lbOpen) {
+        closeLightbox();
+        if (isAlbumMode && currentImages.length > 0) {
+          renderAlbumView();
+          syncMenuButton();
+          if (reopenAlbumFsAfterLbEsc || wasAutoAlbumFs) {
+            reopenAlbumFsAfterLbEsc = false;
+            setTimeout(() => {
+              if (isAlbumMode && lightboxIndex === -1 && !getFullscreenElement()) {
+                enterAlbumFullscreen();
+              }
+            }, 30);
+          }
+        }
+        return;
+      }
+      if (wasAutoAlbumFs && isAlbumMode && !lbOpen) {
+        exitAlbumImmediately();
+        syncMenuButton();
+      }
+    }
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+  let puloHistoryDepth = 0;
   let ignoreNextPopstate = false;
 
   function getCurRouteKey() {
@@ -22,46 +107,15 @@
   }
 
   function pushAlbumLayerState() {
-    const key = getCurRouteKey();
-    if (puloHistoryDepth < 1) {
-      puloHistoryDepth = 1;
-      try {
-        history.pushState({ __puloAlbum: 'album', route: key }, '', location.href);
-      } catch (e) {}
-    }
+    puloHistoryDepth = 0;
   }
 
   function pushLightboxLayerState() {
-    const key = getCurRouteKey();
-    if (puloHistoryDepth < 1) {
-      puloHistoryDepth = 1;
-      try {
-        history.pushState({ __puloAlbum: 'album', route: key }, '', location.href);
-      } catch (e) {}
-    }
-    if (puloHistoryDepth < 2) {
-      puloHistoryDepth = 2;
-      try {
-        history.pushState({ __puloAlbum: 'lightbox', route: key }, '', location.href);
-      } catch (e) {}
-    }
+    puloHistoryDepth = 0;
   }
 
-  function popHistorySilently(targetDepth) {
-    const curDepth = puloHistoryDepth;
-    const steps = Math.max(0, curDepth - targetDepth);
-    puloHistoryDepth = targetDepth;
-    if (steps > 0 && history.length > 1) {
-      ignoreNextPopstate = true;
-      try {
-        history.go(-steps);
-      } catch (e) {
-        ignoreNextPopstate = false;
-      }
-      setTimeout(() => {
-        ignoreNextPopstate = false;
-      }, 250);
-    }
+  function popHistorySilently() {
+    puloHistoryDepth = 0;
   }
 
   function hideLightboxDomOnly() {
@@ -253,6 +307,7 @@
     mediaFilter = 'all';
     resetLoadPipeline();
     closeLightbox();
+    exitAlbumFullscreenIfAuto();
     document.documentElement.classList.remove('pulo-album-mode');
     document.querySelectorAll('.pulo-album-hidden-native').forEach(el => {
       el.classList.remove('pulo-album-hidden-native');
@@ -450,17 +505,11 @@
     }, slideshowIntervalSec * 1000);
   }
 
-  function closeLightbox(fromPopstate) {
-    const hadLightbox = (lightboxIndex !== -1) || Boolean(document.getElementById('pulo-lightbox'));
+  function closeLightbox() {
     hideLightboxDomOnly();
-    if (!fromPopstate && hadLightbox && puloHistoryDepth >= 2) {
-      popHistorySilently(isAlbumMode ? 1 : 0);
-    }
-    if (openedDirectFromNative) {
-      openedDirectFromNative = false;
-      if (isAlbumMode && currentImages.length > 0 && !document.getElementById('pulo-album-root')) {
-        renderAlbumView();
-      }
+    openedDirectFromNative = false;
+    if (isAlbumMode && currentImages.length > 0 && !document.getElementById('pulo-album-root')) {
+      renderAlbumView();
     }
   }
 
@@ -1184,7 +1233,11 @@
           </div>
         </div>
       `;
-      lb.querySelector('.pulo-lightbox-close').onclick = closeLightbox;
+      lb.querySelector('.pulo-lightbox-close').onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeLightbox();
+      };
       lb.querySelector('.pulo-lightbox-prev').onclick = (e) => {
         e.stopPropagation();
         const listNow = getFilteredMediaList();
@@ -1320,6 +1373,7 @@
     dl.setAttribute('download', item.name);
 
     preloadNeighbors(idx);
+    enterAlbumFullscreen();
   }
 
   function startSlideshow(startIdx) {
@@ -1329,6 +1383,7 @@
     slideshowPlaying = true;
     openLightbox(typeof startIdx === 'number' ? startIdx : 0, true, true);
     startSlideshowTimer();
+    enterAlbumFullscreen();
   }
 
   function createCardElement(item, index) {
@@ -1350,7 +1405,10 @@
         <div class="pulo-album-caption">${item.name}</div>
       `;
     }
-    card.onclick = () => openLightbox(index, false, false);
+    card.onclick = () => {
+      openLightbox(index, false, false);
+      enterAlbumFullscreen();
+    };
     return card;
   }
 
@@ -1616,6 +1674,7 @@
         if (!layoutStyle) layoutStyle = 'masonry';
         syncMenuButton();
         renderAlbumView();
+        enterAlbumFullscreen();
       };
       group.appendChild(btn);
     }
@@ -1695,7 +1754,7 @@
     const lbOpen = (lightboxIndex !== -1) || Boolean(document.getElementById('pulo-lightbox'));
 
     if (lbOpen) {
-      closeLightbox(true);
+      closeLightbox();
       lastPath = curKey;
       cachedFolderPath = curKey;
       if (!Array.isArray(currentImages) || currentImages.length === 0) {
@@ -1704,11 +1763,7 @@
       if (currentImages.length > 0) {
         isAlbumMode = true;
         if (!layoutStyle) layoutStyle = 'masonry';
-        puloHistoryDepth = 0;
         renderAlbumView();
-        syncMenuButton();
-      } else {
-        exitAlbumImmediately();
         syncMenuButton();
       }
       return;
@@ -1816,21 +1871,36 @@
       dismissConflictingOverlays();
       currentImages = list;
       isAlbumMode = true;
+      openedDirectFromNative = true;
       if (!layoutStyle) layoutStyle = 'masonry';
       renderAlbumView();
       const clickedItem = list[hitIdx];
       if (clickedItem && clickedItem.type === 'video') {
-        openedDirectFromNative = true;
         openLightbox(hitIdx, false);
       }
+      enterAlbumFullscreen();
     }
   }, true);
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (lightboxIndex !== -1) {
+      if (lightboxIndex !== -1 || Boolean(document.getElementById('pulo-lightbox'))) {
         e.preventDefault();
+        e.stopPropagation();
+        reopenAlbumFsAfterLbEsc = Boolean(getFullscreenElement()) || autoFullscreenByAlbum;
         closeLightbox();
+        if (isAlbumMode && currentImages.length > 0) {
+          renderAlbumView();
+          syncMenuButton();
+          if (reopenAlbumFsAfterLbEsc) {
+            setTimeout(() => {
+              reopenAlbumFsAfterLbEsc = false;
+              if (isAlbumMode && lightboxIndex === -1 && !getFullscreenElement()) {
+                enterAlbumFullscreen();
+              }
+            }, 40);
+          }
+        }
         return;
       }
       if (isAlbumMode) {
@@ -1922,34 +1992,134 @@
 
 
 function hideDownloadExtensionOverlays() {
-    const keywords = /mister download|neat download|下載 .*mp4|下載原圖.*mp4|拖曳圖示可將其移至其他角落|移至影片外側/i;
+    const isProtectedCore = (node) => {
+      if (!node || node.nodeType !== 1) return true;
+      const id = node.id || '';
+      const tag = node.tagName || '';
+      if (['HTML', 'BODY', 'MAIN', 'HEADER', 'NAV', 'SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT'].includes(tag)) return true;
+      if (['root', 'app', 'pulo-album-root', 'pulo-album-menubar-group', 'pulo-lightbox', 'pulo-lb-badge-style'].includes(id)) return true;
+      if (node.closest('#pulo-album-menubar-group')) return true;
+      if (node.querySelector('#pulo-album-root, #pulo-album-menubar-group, #pulo-lightbox')) return true;
+      if (node.classList && (
+        node.classList.contains('pulo-album-card') ||
+        node.classList.contains('pulo-album-thumb-wrap') ||
+        node.classList.contains('pulo-album-thumb') ||
+        node.classList.contains('pulo-album-caption') ||
+        node.classList.contains('pulo-album-toolbar') ||
+        node.classList.contains('pulo-album-grid') ||
+        node.classList.contains('pulo-masonry-col') ||
+        node.classList.contains('pulo-lightbox-img') ||
+        node.classList.contains('pulo-lightbox-video') ||
+        node.classList.contains('pulo-lightbox-bar') ||
+        node.classList.contains('pulo-lightbox-nav') ||
+        node.classList.contains('pulo-lightbox-close')
+      )) return true;
+      return false;
+    };
 
+    const nukeElement = (el) => {
+      if (!isProtectedCore || isProtectedCore(el)) return;
+      try {
+        if (typeof el.hidePopover === 'function' && el.matches && el.matches(':popover-open')) {
+          el.hidePopover();
+        }
+      } catch (e) {}
+
+      el.style.setProperty('display', 'none', 'important');
+      el.style.setProperty('visibility', 'hidden', 'important');
+      el.style.setProperty('opacity', '0', 'important');
+      el.style.setProperty('pointer-events', 'none', 'important');
+      el.style.setProperty('width', '0px', 'important');
+      el.style.setProperty('height', '0px', 'important');
+      el.style.setProperty('min-width', '0px', 'important');
+      el.style.setProperty('min-height', '0px', 'important');
+      el.style.setProperty('max-width', '0px', 'important');
+      el.style.setProperty('max-height', '0px', 'important');
+      el.style.setProperty('overflow', 'hidden', 'important');
+      el.style.setProperty('transform', 'scale(0)', 'important');
+      el.style.setProperty('clip-path', 'inset(100%)', 'important');
+      el.setAttribute('aria-hidden', 'true');
+    };
+
+    // 1. Direct ID/class match for Neat Download Manager (#neatDiv...) and Mister Download
+    const directSelectors = '[id^="neatDiv" i], [class*="neatDiv" i], [id*="neat-download" i], [class*="neat-download" i], [id*="mister" i][id*="download" i], [class*="mister" i][class*="download" i]';
+    document.querySelectorAll(directSelectors).forEach(nukeElement);
+
+    // 2. Keyword match across body elements & shadowRoots (including inside album/lightbox containers)
+    const keywords = /mister\s*download(?:\s*manager)?|neat\s*download|mp4\s*file|下載 .*mp4|下載原圖.*mp4|下載影片|拖曳圖示可將其移至其他角落|移至影片外側/i;
     const allEls = Array.from(document.querySelectorAll('body *'));
     for (const el of allEls) {
-      if (!el || el.nodeType !== 1) continue;
-      if (el.closest('#pulo-album-root, #pulo-album-menubar-group, #pulo-lightbox')) continue;
-      if (el.id === 'root' || el.tagName === 'BODY' || el.tagName === 'HTML') continue;
-
+      if (isProtectedCore(el)) continue;
       const txt = (el.innerText || el.textContent || '').trim();
       const shadowTxt = el.shadowRoot ? (el.shadowRoot.textContent || '') : '';
-      const matched = keywords.test(txt) || keywords.test(shadowTxt);
-
-      if (matched) {
+      if (keywords.test(txt) || keywords.test(shadowTxt)) {
         let target = el;
         while (
           target.parentElement &&
-          target.parentElement !== document.body &&
-          target.parentElement.id !== 'root' &&
+          !isProtectedCore(target.parentElement) &&
           (target.parentElement.innerText || target.parentElement.textContent || '').trim().length <= txt.length + 50
         ) {
           target = target.parentElement;
         }
-        target.style.setProperty('display', 'none', 'important');
-        target.style.setProperty('visibility', 'hidden', 'important');
-        target.style.setProperty('pointer-events', 'none', 'important');
-        target.setAttribute('aria-hidden', 'true');
+        nukeElement(target);
       }
     }
+
+    // 3. Floating corner badges / shadowRoot / popovers injected over media cards or lightbox
+    const mediaAnchors = Array.from(document.querySelectorAll(
+      '#pulo-album-root .pulo-album-card, #pulo-lightbox .pulo-lightbox-video.is-active-media, #pulo-lightbox .pulo-lightbox-img:not(.is-hidden-media)'
+    ));
+    const anchorRects = mediaAnchors
+      .map(a => a.getBoundingClientRect())
+      .filter(r => r.width > 0 && r.height > 0);
+
+    const floatCandidates = Array.from(document.querySelectorAll('body > div, body > span, body > a, body > button, #pulo-album-root > div, #pulo-album-root .pulo-album-card > *, [popover], dialog'));
+    for (const el of floatCandidates) {
+      if (isProtectedCore(el)) continue;
+      const isPopover = el.matches ? el.matches(':popover-open') : false;
+      const cs = window.getComputedStyle(el);
+      const isFloating = isPopover || cs.position === 'fixed' || cs.position === 'absolute';
+      if (!isFloating) continue;
+
+      const r = el.getBoundingClientRect();
+      const isBadgeSize = (r.width > 0 && r.height > 0 && r.width <= 320 && r.height <= 120);
+      const nearAnyMedia = anchorRects.some(vr => (
+        r.left >= vr.left - 80 &&
+        r.right <= vr.right + 80 &&
+        r.top >= vr.top - 80 &&
+        r.bottom <= vr.bottom + 80
+      ));
+
+      if (isPopover || el.shadowRoot || (isBadgeSize && nearAnyMedia)) {
+        nukeElement(el);
+      }
+    }
+  }
+
+  let extSweepRaf = null;
+  const scheduleExtSweep = () => {
+    if (extSweepRaf) return;
+    extSweepRaf = requestAnimationFrame(() => {
+      extSweepRaf = null;
+      if (!document.hidden) {
+        hideDownloadExtensionOverlays();
+      }
+    });
+  };
+
+  const extGuardObserver = new MutationObserver(() => {
+    if (document.getElementById('pulo-lightbox') || document.getElementById('pulo-album-root')) {
+      scheduleExtSweep();
+    }
+  });
+
+  if (document.body) {
+    extGuardObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class', 'open', 'popover']
+    });
   }
 
   setInterval(() => {
@@ -1957,4 +2127,4 @@ function hideDownloadExtensionOverlays() {
     if (document.getElementById('pulo-lightbox') || document.getElementById('pulo-album-root')) {
       hideDownloadExtensionOverlays();
     }
-  }, 500);
+  }, 250);
