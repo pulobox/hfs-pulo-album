@@ -3,7 +3,7 @@
 // =========================================================================
 
 exports.description = "pulo-album — HFS 3 圖庫・工具列一鍵相簿檢視引擎 v2.0 / One-Click Dark Gallery Album Viewer for HFS 3 v2.0"
-exports.version = 2.0
+exports.version = 1.0
 exports.apiRequired = 9.6
 exports.repo = "pulobox/hfs-pulo-album"
 
