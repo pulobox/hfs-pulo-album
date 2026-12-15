@@ -1,4 +1,4 @@
-# exports.description = "pulo-album — HFS 3 圖庫・工具列一鍵相簿檢視引擎 v2.0 / One-Click Dark Gallery Album Viewer for HFS 3 v2.0
+# pulo-album — HFS 3 圖庫・工具列一鍵相簿檢視引擎 v2.0 / One-Click Dark Gallery Album Viewer for HFS 3 v2.0
 
 ![預覽圖 1](screenshots/1.png)
 ![預覽圖 2](screenshots/2.png)
