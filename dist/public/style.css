@@ -174,7 +174,7 @@ html.pulo-album-mode .pulo-album-hidden-native {
 
 .pulo-lightbox-img {
   max-width: 92vw;
-  max-height: 82vh;
+  max-height: calc(100vh - 88px);
   border-radius: 6px;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8);
   filter: brightness(var(--pulo-album-brightness));
@@ -188,11 +188,12 @@ html.pulo-album-mode .pulo-album-hidden-native {
 }
 
 .pulo-lightbox-bar {
-  position: fixed;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
+  position: relative;
+  margin-top: 8px;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  display: inline-flex;
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
@@ -202,6 +203,22 @@ html.pulo-album-mode .pulo-album-hidden-native {
   color: #f3f4f6;
   font-size: 13px;
   max-width: 92vw;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.pulo-lb-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pulo-lb-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .pulo-lb-name {
@@ -246,6 +263,80 @@ html.pulo-album-mode .pulo-album-hidden-native {
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
+  }
+
+  .pulo-lightbox-img {
+    max-width: 94vw;
+    max-height: calc(100vh - 112px);
+  }
+
+  .pulo-lightbox-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: min(94vw, 520px);
+    max-width: 94vw;
+    margin-top: 8px;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(18, 21, 27, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  .pulo-lb-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    gap: 3px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pulo-lb-counter {
+    display: inline-block;
+    line-height: 1.15;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #93c5fd;
+  }
+
+  .pulo-lb-name {
+    display: block;
+    width: 100%;
+    max-width: 46vw;
+    line-height: 1.25;
+    font-size: 11px;
+    font-weight: 500;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pulo-lb-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .pulo-lightbox-bar .pulo-album-chip-btn {
+    padding: 4px 8px !important;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+    border-radius: 999px !important;
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
