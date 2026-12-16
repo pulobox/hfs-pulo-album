@@ -15,7 +15,7 @@ exports.config = {
         min: 2,
         max: 8,
         frontend: true,
-        helperText: '電腦端相簿模式的預設欄數（預設 4 欄）'
+        helperText: 'Default columns in album mode on desktop (default: 4) / 電腦端相簿模式的預設欄數（預設 4 欄）'
     },
     tabletCols: {
         label: '平板端每列欄數 / Tablet Columns',
@@ -24,7 +24,7 @@ exports.config = {
         min: 1,
         max: 6,
         frontend: true,
-        helperText: '平板端尺寸（約 769px～1024px）相簿模式的預設欄數（預設 3 欄）'
+        helperText: 'Default columns in album mode on tablets, ~769px–1024px (default: 3) / 平板端尺寸（約 769px～1024px）相簿模式的預設欄數（預設 3 欄）'
     },
     tvCols: {
         label: '電視端每列欄數 / TV Columns',
@@ -33,7 +33,7 @@ exports.config = {
         min: 2,
         max: 10,
         frontend: true,
-        helperText: '大螢幕／電視端（1920px 以上）相簿模式的預設欄數（預設 6 欄）'
+        helperText: 'Default columns in album mode on large screens/TVs, 1920px+ (default: 6) / 大螢幕／電視端（1920px 以上）相簿模式的預設欄數（預設 6 欄）'
     },
     mobileCols: {
         label: '手機端每列欄數 / Mobile Columns',
@@ -42,7 +42,7 @@ exports.config = {
         min: 1,
         max: 4,
         frontend: true,
-        helperText: '手機端相簿模式的預設欄數（預設 2 欄）'
+        helperText: 'Default columns in album mode on mobile screens (default: 2) / 手機端相簿模式的預設欄數（預設 2 欄）'
     },
     imageBrightness: {
         label: '相簿圖片護眼亮度 (0.5~1) / Image Brightness',
@@ -52,7 +52,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '降低過亮照片的刺眼感，1 為原圖亮度（預設 0.9）'
+        helperText: 'Reduces glare on bright photos; 1 is original brightness (default: 0.9) / 降低過亮照片的刺眼感，1 為原圖亮度（預設 0.9）'
     }
 }
 
