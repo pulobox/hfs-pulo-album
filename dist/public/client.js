@@ -642,6 +642,16 @@
     const style = document.createElement('style');
     style.id = 'pulo-lb-badge-style';
     style.textContent = `
+      #pulo-lightbox .pulo-lightbox-nav {
+        position: fixed !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+      }
+      #pulo-lightbox .pulo-lightbox-close {
+        position: fixed !important;
+        top: 16px !important;
+        right: 18px !important;
+      }
       #pulo-album-root .pulo-album-chip-btn,
       #pulo-album-root .pulo-album-chip-btn:link,
       #pulo-album-root .pulo-album-chip-btn:visited,
@@ -658,12 +668,71 @@
         -webkit-text-fill-color: #ffffff !important;
         background-color: rgba(30, 34, 42, 0.88) !important;
         border-color: rgba(255, 255, 255, 0.24) !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
       }
       #pulo-lightbox .pulo-lb-zoom-badge.is-zoomed {
         color: #fff3d6 !important;
         -webkit-text-fill-color: #fff3d6 !important;
         background-color: rgba(180, 83, 9, 0.92) !important;
         border-color: rgba(251, 191, 36, 0.65) !important;
+      }
+      @media (max-width: 768px) {
+        #pulo-lightbox .pulo-lightbox-bar {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          width: min(94vw, 520px) !important;
+          max-width: 94vw !important;
+          gap: 10px !important;
+          padding: 8px 12px !important;
+          border-radius: 14px !important;
+        }
+        #pulo-lightbox .pulo-lb-meta {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: flex-start !important;
+          justify-content: center !important;
+          gap: 3px !important;
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+        }
+        #pulo-lightbox .pulo-lb-counter {
+          display: inline-block !important;
+          line-height: 1.15 !important;
+          font-size: 10px !important;
+          font-weight: 600 !important;
+          letter-spacing: 0.03em !important;
+          color: #93c5fd !important;
+        }
+        #pulo-lightbox .pulo-lb-name {
+          display: block !important;
+          width: 100% !important;
+          max-width: 46vw !important;
+          line-height: 1.25 !important;
+          font-size: 11px !important;
+          font-weight: 500 !important;
+          color: #f8fafc !important;
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+        }
+        #pulo-lightbox .pulo-lb-actions {
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: flex-end !important;
+          gap: 6px !important;
+          flex: 0 0 auto !important;
+        }
+        #pulo-lightbox .pulo-lb-zoom-badge,
+        #pulo-lightbox .pulo-lb-zoom-badge.is-zoomed {
+          font-size: 10px !important;
+          padding: 4px 8px !important;
+          line-height: 1.2 !important;
+          max-width: 42vw !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+        }
       }
       #pulo-lightbox .pulo-lb-zoom-badge:hover,
       #pulo-lightbox .pulo-lb-zoom-badge:focus,
