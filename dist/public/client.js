@@ -5,7 +5,128 @@
   if (window.__puloAlbumActive) return;
   window.__puloAlbumActive = true;
 
-  const IMG_EXT_REGEX = /\.(webp|jpe?g|png|gif|avif|bmp|svg|jfif|ico|heic|heif)(\?.*)?$/i;
+  let cachedIsEn = null;
+
+  function detectIsEn() {
+    const htmlLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    if (htmlLang.startsWith('en')) {
+      cachedIsEn = true;
+      return true;
+    }
+    if (htmlLang.startsWith('zh')) {
+      cachedIsEn = false;
+      return false;
+    }
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (/lang|locale|i18n/i.test(k)) {
+          const v = String(localStorage.getItem(k) || '').toLowerCase();
+          if (v.startsWith('en')) {
+            cachedIsEn = true;
+            return true;
+          }
+          if (v.startsWith('zh')) {
+            cachedIsEn = false;
+            return false;
+          }
+        }
+      }
+    } catch (e) {}
+
+    const nativeEls = Array.from(document.querySelectorAll('button, a, span, div')).filter(el => {
+      if (el.closest('#pulo-album-root, #pulo-album-menubar-group, #pulo-lightbox')) return false;
+      if (el.children && el.children.length > 0) return false;
+      const t = (el.textContent || '').trim();
+      return t.length > 0 && t.length <= 24;
+    });
+
+    const hasEn = nativeEls.some(el => /^(Select|Upload|Search|Options|Login|Logout)$/i.test((el.textContent || '').trim()));
+    if (hasEn) {
+      cachedIsEn = true;
+      return true;
+    }
+
+    const hasZh = nativeEls.some(el => /^(選取|上傳|搜尋|選項|登入|登出)$/.test((el.textContent || '').trim()));
+    if (hasZh) {
+      cachedIsEn = false;
+      return false;
+    }
+
+    if (cachedIsEn !== null) return cachedIsEn;
+    cachedIsEn = !(navigator.language || '').toLowerCase().startsWith('zh');
+    return cachedIsEn;
+  }
+
+  function getAlbumDict() {
+    if (detectIsEn()) {
+      return {
+        toggleBtn: (n) => `Media (${n})`,
+        listBtn: '📋 List',
+        toggleTitleOn: 'Switch back to native file list',
+        toggleTitleOff: 'Switch to dark gallery album view',
+        statusDesktop: (n) => `🖼️ ${n} item${n === 1 ? '' : 's'} (Eye-care)`,
+        statusMobile: (n) => `🖼️ ${n} item${n === 1 ? '' : 's'}`,
+        filterAll: 'All',
+        filterImage: 'Photos',
+        filterVideo: 'Videos',
+        layoutMasonry: 'Masonry',
+        layoutSquare: 'Square',
+        slideshow: 'Slideshow',
+        secUnit: (s) => `${s}s`,
+        secTitle: 'Slideshow interval in seconds',
+        exitDesktop: 'Back to List',
+        exitMobile: 'List',
+        videoBadge: '🎬 Video',
+        closeTitle: 'Close (ESC)',
+        prevTitle: 'Previous (←)',
+        nextTitle: 'Next (→)',
+        prevAria: 'Previous',
+        nextAria: 'Next',
+        zoomIdleText: '🔍 1x · Swipe to switch',
+        zoomIdleTitle: '1x original fit; swipe left/right to switch items',
+        zoomActiveText: (f) => `🔍 ${f} · Drag to pan (tap for 1x swipe)`,
+        zoomActiveTitle: 'Zoomed in; drag to pan details or click to reset to 1x',
+        ssPlaying: (s) => `⏸ Pause (${s}s)`,
+        ssPaused: (s) => `▶ Play (${s}s)`,
+        download: 'Download'
+      };
+    }
+
+    return {
+      toggleBtn: (n) => `圖影 (${n})`,
+      listBtn: '📋 列表',
+      toggleTitleOn: '切換回原生檔案列表',
+      toggleTitleOff: '一鍵切換為深色瀑布流相簿檢視',
+      statusDesktop: (n) => `🖼️ 共 ${n} 個圖影項目（護眼模式）`,
+      statusMobile: (n) => `🖼️ 共 ${n} 項（護眼模式）`,
+      filterAll: '圖影',
+      filterImage: '圖片',
+      filterVideo: '影片',
+      layoutMasonry: '瀑布流',
+      layoutSquare: '等比方格',
+      slideshow: '幻燈片',
+      secUnit: (s) => `${s}秒`,
+      secTitle: '幻燈片播放間隔秒數',
+      exitDesktop: '返回列表',
+      exitMobile: '列表',
+      videoBadge: '🎬 影片',
+      closeTitle: '關閉 (ESC)',
+      prevTitle: '上一張 (←)',
+      nextTitle: '下一張 (→)',
+      prevAria: '上一張',
+      nextAria: '下一張',
+      zoomIdleText: '🔍 1x · 左右滑動切圖',
+      zoomIdleTitle: '目前為 1x 原圖比例，可左右滑動切換上下一張',
+      zoomActiveText: (f) => `🔍 ${f} · 拖曳看細節（點此回 1x 切圖）`,
+      zoomActiveTitle: '目前處於縮放狀態，拖曳可平移看細節；點擊回到 1x 後可左右切圖',
+      ssPlaying: (s) => `⏸ 暫停 (${s}s)`,
+      ssPaused: (s) => `▶ 播放 (${s}s)`,
+      download: '下載原圖'
+    };
+  }
+
   const VID_EXT_REGEX = /\.(mp4|webm|mov|m4v|ogv|ogg|mkv|avi|wmv|3gp|mts|m2ts)(\?.*)?$/i;
   const MEDIA_EXT_REGEX = /\.(webp|jpe?g|png|gif|avif|bmp|svg|jfif|ico|heic|heif|mp4|webm|mov|m4v|ogv|ogg|mkv|avi|wmv|3gp|mts|m2ts)(\?.*)?$/i;
   const MEDIA_TEXT_REGEX = /\.(webp|jpe?g|png|gif|avif|bmp|svg|jfif|ico|heic|heif|mp4|webm|mov|m4v|ogv|ogg|mkv|avi|wmv|3gp|mts|m2ts)\b/i;
@@ -141,7 +262,7 @@
   let isAlbumMode = false;
   let openedDirectFromNative = false;
   let layoutStyle = 'masonry';
-  let mediaFilter = 'all'; // 'all' | 'image' | 'video'
+  let mediaFilter = 'all';
   let currentImages = [];
 
   function getFilteredMediaList() {
@@ -477,11 +598,14 @@
   }
 
   function updateSlideshowControlUI() {
+    const dict = getAlbumDict();
     const lb = document.getElementById('pulo-lightbox');
     if (!lb) return;
     const playBtn = lb.querySelector('.pulo-lb-ss-toggle');
     if (playBtn) {
-      playBtn.textContent = slideshowPlaying ? `⏸ 暫停 (${slideshowIntervalSec}s)` : `▶ 播放 (${slideshowIntervalSec}s)`;
+      playBtn.textContent = slideshowPlaying
+        ? dict.ssPlaying(slideshowIntervalSec)
+        : dict.ssPaused(slideshowIntervalSec);
     }
   }
 
@@ -527,20 +651,6 @@
         color: #f8fafc !important;
         -webkit-text-fill-color: #f8fafc !important;
       }
-      #pulo-album-root .pulo-album-chip-btn:hover,
-      #pulo-album-root .pulo-album-chip-btn:focus,
-      #pulo-album-root .pulo-album-chip-btn:active,
-      #pulo-lightbox .pulo-album-chip-btn:hover,
-      #pulo-lightbox .pulo-album-chip-btn:focus,
-      #pulo-lightbox .pulo-album-chip-btn:active {
-        color: #ffffff !important;
-        -webkit-text-fill-color: #ffffff !important;
-        filter: brightness(1.08);
-      }
-      #pulo-album-root .pulo-album-chip-btn.is-selected {
-        color: #ffffff !important;
-        -webkit-text-fill-color: #ffffff !important;
-      }
       #pulo-lightbox .pulo-lb-zoom-badge,
       #pulo-lightbox .pulo-lb-zoom-badge:link,
       #pulo-lightbox .pulo-lb-zoom-badge:visited {
@@ -567,11 +677,7 @@
       #pulo-lightbox select.pulo-lb-ss-sec {
         width: auto !important;
         min-width: unset !important;
-        max-width: none !important;
         flex: 0 0 auto !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        height: auto !important;
         padding-left: 10px !important;
         padding-right: 24px !important;
         white-space: nowrap !important;
@@ -579,182 +685,24 @@
         color: #f8fafc !important;
         -webkit-text-fill-color: #f8fafc !important;
       }
-      #pulo-lightbox.pulo-lightbox-backdrop {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 10px !important;
-        padding: 16px 12px !important;
-        box-sizing: border-box !important;
-      }
-      #pulo-lightbox .pulo-lightbox-img {
-        display: block !important;
-        flex: 0 1 auto !important;
-        min-height: 0 !important;
-        max-width: 92vw !important;
-        max-height: calc(100dvh - 165px) !important;
-        width: auto !important;
-        height: auto !important;
-        object-fit: contain !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        align-self: center !important;
-        border-radius: 10px !important;
-      }
       #pulo-lightbox .pulo-lightbox-img.is-hidden-media {
         display: none !important;
       }
       #pulo-lightbox .pulo-lightbox-video {
         display: none !important;
-        flex: 0 1 auto !important;
-        min-height: 0 !important;
         max-width: 92vw !important;
-        max-height: calc(100dvh - 165px) !important;
-        width: auto !important;
-        height: auto !important;
-        object-fit: contain !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        align-self: center !important;
+        max-height: calc(100dvh - 140px) !important;
         border-radius: 10px !important;
       }
       #pulo-lightbox .pulo-lightbox-video.is-active-media {
         display: block !important;
-      }
-      #pulo-lightbox .pulo-lightbox-bar {
-        position: static !important;
-        left: auto !important;
-        right: auto !important;
-        bottom: auto !important;
-        transform: none !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        align-self: center !important;
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: wrap !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px 10px !important;
-        max-width: calc(100vw - 24px) !important;
-        width: fit-content !important;
-        padding: 8px 14px !important;
-        border-radius: 16px !important;
-        flex-shrink: 0 !important;
-        z-index: 2 !important;
-        box-sizing: border-box !important;
-      }
-      #pulo-lightbox .pulo-lb-meta {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px !important;
-        min-width: 0 !important;
-        width: 100% !important;
-        flex: 0 0 100% !important;
-      }
-      @media (min-width: 820px) {
-        #pulo-lightbox .pulo-lightbox-img {
-          max-height: calc(100dvh - 125px) !important;
-        }
-        #pulo-lightbox .pulo-lb-meta {
-          width: auto !important;
-          flex: 0 1 auto !important;
-        }
-      }
-      #pulo-lightbox .pulo-lb-actions {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px 8px !important;
-        flex: 0 1 auto !important;
-      }
-      #pulo-lightbox .pulo-lb-counter,
-      #pulo-lightbox .pulo-lb-ss-toggle,
-      #pulo-lightbox .pulo-lb-download,
-      #pulo-lightbox .pulo-lb-zoom-badge {
-        white-space: nowrap !important;
-        word-break: keep-all !important;
-        writing-mode: horizontal-tb !important;
-        flex: 0 0 auto !important;
-      }
-      #pulo-lightbox .pulo-lb-name {
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        max-width: min(68vw, 320px) !important;
-        flex: 0 1 auto !important;
-      }
-      @media (orientation: landscape) and (max-height: 540px) {
-        #pulo-lightbox.pulo-lightbox-backdrop {
-          gap: 4px !important;
-          padding: 4px 10px !important;
-        }
-        #pulo-lightbox .pulo-lightbox-img,
-        #pulo-lightbox .pulo-lightbox-video {
-          max-width: 94vw !important;
-          max-height: calc(100dvh - 64px) !important;
-        }
-        #pulo-lightbox .pulo-lightbox-bar {
-          flex-wrap: nowrap !important;
-          gap: 6px 8px !important;
-          padding: 4px 10px !important;
-          border-radius: 12px !important;
-        }
-        #pulo-lightbox .pulo-lb-meta {
-          width: auto !important;
-          flex: 0 1 auto !important;
-        }
-        #pulo-lightbox .pulo-lb-name {
-          max-width: min(36vw, 220px) !important;
-        }
-        #pulo-lightbox .pulo-lb-actions {
-          flex-wrap: nowrap !important;
-          gap: 4px 6px !important;
-        }
-        #pulo-lightbox .pulo-album-chip-btn,
-        #pulo-lightbox .pulo-lb-zoom-badge {
-          padding: 3px 8px !important;
-          font-size: 12px !important;
-        }
-        #pulo-lightbox .pulo-lightbox-close {
-          top: 6px !important;
-          right: 8px !important;
-        }
-      }
-      @media (max-width: 768px) {
-        #pulo-album-root .pulo-album-toolbar {
-          gap: 6px !important;
-        }
-        #pulo-album-root .pulo-album-status-row {
-          flex-wrap: nowrap !important;
-          gap: 6px !important;
-          font-size: 13px !important;
-          white-space: nowrap !important;
-        }
-        #pulo-album-root .pulo-album-controls {
-          flex-wrap: nowrap !important;
-          gap: 4px !important;
-          width: 100% !important;
-        }
-        #pulo-album-root .pulo-album-controls .pulo-album-chip-btn {
-          padding: 4px 7px !important;
-          font-size: 12px !important;
-          white-space: nowrap !important;
-          flex: 0 0 auto !important;
-        }
-        #pulo-album-root .pulo-album-controls select.pulo-album-ss-sec {
-          padding-left: 6px !important;
-          padding-right: 18px !important;
-        }
       }
     `;
     document.head.appendChild(style);
   }
 
   function updateZoomIndicator(scaleVal) {
+    const dict = getAlbumDict();
     const lb = document.getElementById('pulo-lightbox');
     if (!lb) return;
     const badge = lb.querySelector('.pulo-lb-zoom-badge');
@@ -765,13 +713,13 @@
     const formatted = `${s.toFixed(2).replace(/\.?0+$/, '')}x`;
 
     if (isZoomed) {
-      badge.textContent = `🔍 ${formatted} · 拖曳看細節（點此回 1x 切圖）`;
-      badge.title = '目前處於縮放狀態，拖曳可平移看細節；點擊回到 1x 後可左右切圖';
+      badge.textContent = dict.zoomActiveText(formatted);
+      badge.title = dict.zoomActiveTitle;
       badge.classList.add('is-zoomed');
       badge.style.cursor = 'pointer';
     } else {
-      badge.textContent = `🔍 1x · 左右滑動切圖`;
-      badge.title = '目前為 1x 原圖比例，可左右滑動切換上下一張';
+      badge.textContent = dict.zoomIdleText;
+      badge.title = dict.zoomIdleTitle;
       badge.classList.remove('is-zoomed');
       badge.style.cursor = 'default';
     }
@@ -1145,6 +1093,12 @@
     }
   }, { passive: false, capture: true });
 
+  function renderSecOptionsHtml(dict, selectedSec) {
+    return [2, 3, 5, 8, 10]
+      .map(s => `<option value="${s}" ${selectedSec === s ? 'selected' : ''}>${dict.secUnit(s)}</option>`)
+      .join('');
+  }
+
   function bindLightboxSecSelect(lb, secEl) {
     if (!lb || !secEl) return;
     secEl.value = String(slideshowIntervalSec);
@@ -1162,6 +1116,7 @@
 
   function syncLightboxSecControl(lb, enableSec) {
     if (!lb) return;
+    const dict = getAlbumDict();
     const actionsEl = lb.querySelector('.pulo-lb-actions');
     if (!actionsEl) return;
     let ssSec = actionsEl.querySelector('.pulo-lb-ss-sec');
@@ -1169,15 +1124,6 @@
       if (!ssSec) {
         ssSec = document.createElement('select');
         ssSec.className = 'pulo-album-chip-btn pulo-lb-ss-sec';
-        ssSec.title = '切換幻燈片秒數';
-        ssSec.setAttribute('aria-label', '切換幻燈片秒數');
-        ssSec.innerHTML = `
-          <option value="2">2秒</option>
-          <option value="3">3秒</option>
-          <option value="5">5秒</option>
-          <option value="8">8秒</option>
-          <option value="10">10秒</option>
-        `;
         const dlBtn = actionsEl.querySelector('.pulo-lb-download');
         if (dlBtn) {
           actionsEl.insertBefore(ssSec, dlBtn);
@@ -1186,6 +1132,9 @@
         }
         bindLightboxSecSelect(lb, ssSec);
       }
+      ssSec.title = dict.secTitle;
+      ssSec.setAttribute('aria-label', dict.secTitle);
+      ssSec.innerHTML = renderSecOptionsHtml(dict, slideshowIntervalSec);
       ssSec.value = String(slideshowIntervalSec);
       ssSec.style.display = '';
     } else if (ssSec) {
@@ -1194,6 +1143,7 @@
   }
 
   function openLightbox(idx, keepSlideshow, fromSlideshowEntry) {
+    const dict = getAlbumDict();
     const viewList = getFilteredMediaList();
     if (idx < 0 || idx >= viewList.length) return;
     dismissConflictingOverlays();
@@ -1216,20 +1166,20 @@
       lb.id = 'pulo-lightbox';
       lb.className = 'pulo-lightbox-backdrop';
       lb.innerHTML = `
-        <button type="button" class="pulo-lightbox-close" title="關閉 (ESC)">✕</button>
-        <button type="button" class="pulo-lightbox-nav pulo-lightbox-prev" aria-label="上一張" title="上一張 (←)">‹</button>
+        <button type="button" class="pulo-lightbox-close">✕</button>
+        <button type="button" class="pulo-lightbox-nav pulo-lightbox-prev">‹</button>
         <img class="pulo-lightbox-img" alt="" decoding="async" draggable="false" />
         <video class="pulo-lightbox-video" controls playsinline preload="metadata" style="display:none;"></video>
-        <button type="button" class="pulo-lightbox-nav pulo-lightbox-next" aria-label="下一張" title="下一張 (→)">›</button>
+        <button type="button" class="pulo-lightbox-nav pulo-lightbox-next">›</button>
         <div class="pulo-lightbox-bar">
           <div class="pulo-lb-meta">
             <span class="pulo-lb-counter"></span>
             <span class="pulo-lb-name"></span>
           </div>
           <div class="pulo-lb-actions">
-            <button type="button" class="pulo-album-chip-btn pulo-lb-zoom-badge">🔍 1x · 左右滑動切圖</button>
-            <button type="button" class="pulo-album-chip-btn pulo-lb-ss-toggle" style="display:none;">⏸ 暫停 (3s)</button>
-            <a class="pulo-album-chip-btn pulo-lb-download" download>下載原圖</a>
+            <button type="button" class="pulo-album-chip-btn pulo-lb-zoom-badge"></button>
+            <button type="button" class="pulo-album-chip-btn pulo-lb-ss-toggle" style="display:none;"></button>
+            <a class="pulo-album-chip-btn pulo-lb-download" download></a>
           </div>
         </div>
       `;
@@ -1291,6 +1241,14 @@
     if (!wasLightboxAlreadyOpen) {
       pushLightboxLayerState();
     }
+
+    lb.querySelector('.pulo-lightbox-close').title = dict.closeTitle;
+    const prevBtn = lb.querySelector('.pulo-lightbox-prev');
+    const nextBtn = lb.querySelector('.pulo-lightbox-next');
+    prevBtn.title = dict.prevTitle;
+    prevBtn.setAttribute('aria-label', dict.prevAria);
+    nextBtn.title = dict.nextTitle;
+    nextBtn.setAttribute('aria-label', dict.nextAria);
 
     const imgEl = lb.querySelector('.pulo-lightbox-img');
     const vidEl = lb.querySelector('.pulo-lightbox-video');
@@ -1369,6 +1327,7 @@
     lb.querySelector('.pulo-lb-counter').textContent = `${idx + 1} / ${viewList.length}`;
     lb.querySelector('.pulo-lb-name').textContent = item.name;
     const dl = lb.querySelector('.pulo-lb-download');
+    dl.textContent = dict.download;
     dl.href = item.url;
     dl.setAttribute('download', item.name);
 
@@ -1387,15 +1346,16 @@
   }
 
   function createCardElement(item, index) {
+    const dict = getAlbumDict();
     const card = document.createElement('div');
     card.className = 'pulo-album-card';
     if (item.type === 'video') {
       card.innerHTML = `
         <div class="pulo-album-thumb-wrap" style="min-height: 140px; position: relative; display:flex; align-items:center; justify-content:center; background:#14171d;">
           <video class="pulo-album-thumb is-ready" src="${item.url}#t=0.5" preload="metadata" muted playsinline style="width:100%; height:100%; object-fit:cover; display:block;"></video>
-          <span style="position:absolute; right:8px; bottom:8px; padding:2px 8px; border-radius:999px; font-size:12px; background:rgba(15,23,42,0.85); color:#fff; border:1px solid rgba(255,255,255,0.2);">🎬 影片</span>
+          <span style="position:absolute; right:8px; bottom:8px; padding:2px 8px; border-radius:999px; font-size:12px; background:rgba(15,23,42,0.85); color:#fff; border:1px solid rgba(255,255,255,0.2);">${dict.videoBadge}</span>
         </div>
-        <div class="pulo-album-caption">🎬 ${item.name}</div>
+        <div class="pulo-album-caption">${dict.videoBadge} ${item.name}</div>
       `;
     } else {
       card.innerHTML = `
@@ -1439,6 +1399,7 @@
   }
 
   function renderAlbumView() {
+    const dict = getAlbumDict();
     dismissConflictingOverlays();
     ensureZoomBadgeStyle();
     applyVisualVars();
@@ -1484,20 +1445,19 @@
       mediaFilter = 'all';
     }
     const displayList = getFilteredMediaList();
-    const filterLabel = mediaFilter === 'image' ? '圖片' : (mediaFilter === 'video' ? '影片' : '圖影');
     const filterSwitchHtml = hasMixedTypes ? `
       <span class="pulo-album-filter-group" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;">
-        <button type="button" class="pulo-album-chip-btn ${mediaFilter === 'all' ? 'is-selected' : ''}" data-filter="all" style="padding:3px 8px;font-size:12px;">圖影</button>
-        <button type="button" class="pulo-album-chip-btn ${mediaFilter === 'image' ? 'is-selected' : ''}" data-filter="image" style="padding:3px 8px;font-size:12px;">圖片</button>
-        <button type="button" class="pulo-album-chip-btn ${mediaFilter === 'video' ? 'is-selected' : ''}" data-filter="video" style="padding:3px 8px;font-size:12px;">影片</button>
+        <button type="button" class="pulo-album-chip-btn ${mediaFilter === 'all' ? 'is-selected' : ''}" data-filter="all" style="padding:3px 8px;font-size:12px;">${dict.filterAll}</button>
+        <button type="button" class="pulo-album-chip-btn ${mediaFilter === 'image' ? 'is-selected' : ''}" data-filter="image" style="padding:3px 8px;font-size:12px;">${dict.filterImage}</button>
+        <button type="button" class="pulo-album-chip-btn ${mediaFilter === 'video' ? 'is-selected' : ''}" data-filter="video" style="padding:3px 8px;font-size:12px;">${dict.filterVideo}</button>
       </span>
     ` : '';
 
     const isMobileToolbar = isNarrowDevice();
     const statusText = isMobileToolbar
-      ? `🖼️ 共 ${displayList.length} 項（護眼模式）`
-      : `🖼️ 共 ${displayList.length} 個${filterLabel}項目（護眼模式）`;
-    const exitLabel = isMobileToolbar ? '列表' : '返回列表';
+      ? dict.statusMobile(displayList.length)
+      : dict.statusDesktop(displayList.length);
+    const exitLabel = isMobileToolbar ? dict.exitMobile : dict.exitDesktop;
 
     albumRoot.innerHTML = `
       <div class="pulo-album-toolbar">
@@ -1506,15 +1466,11 @@
           ${filterSwitchHtml}
         </div>
         <div class="pulo-album-controls" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <button type="button" class="pulo-album-chip-btn ${layoutStyle === 'masonry' ? 'is-selected' : ''}" data-layout="masonry">瀑布流</button>
-          <button type="button" class="pulo-album-chip-btn ${layoutStyle === 'square' ? 'is-selected' : ''}" data-layout="square">等比方格</button>
-          <button type="button" class="pulo-album-chip-btn" data-action="slideshow">幻燈片</button>
-          <select class="pulo-album-chip-btn pulo-album-ss-sec" aria-label="幻燈片播放秒數" title="幻燈片播放間隔秒數">
-            <option value="2" ${slideshowIntervalSec === 2 ? 'selected' : ''}>2秒</option>
-            <option value="3" ${slideshowIntervalSec === 3 ? 'selected' : ''}>3秒</option>
-            <option value="5" ${slideshowIntervalSec === 5 ? 'selected' : ''}>5秒</option>
-            <option value="8" ${slideshowIntervalSec === 8 ? 'selected' : ''}>8秒</option>
-            <option value="10" ${slideshowIntervalSec === 10 ? 'selected' : ''}>10秒</option>
+          <button type="button" class="pulo-album-chip-btn ${layoutStyle === 'masonry' ? 'is-selected' : ''}" data-layout="masonry">${dict.layoutMasonry}</button>
+          <button type="button" class="pulo-album-chip-btn ${layoutStyle === 'square' ? 'is-selected' : ''}" data-layout="square">${dict.layoutSquare}</button>
+          <button type="button" class="pulo-album-chip-btn" data-action="slideshow">${dict.slideshow}</button>
+          <select class="pulo-album-chip-btn pulo-album-ss-sec" aria-label="${dict.secTitle}" title="${dict.secTitle}">
+            ${renderSecOptionsHtml(dict, slideshowIntervalSec)}
           </select>
           <button type="button" class="pulo-album-chip-btn" data-action="exit">${exitLabel}</button>
         </div>
@@ -1710,6 +1666,7 @@
   }
 
   function syncMenuButton() {
+    const dict = getAlbumDict();
     const cfg = getCfg();
     const freshList = getImagesForCurrentFolder();
     if (freshList.length > 0 || !isAlbumMode) {
@@ -1727,8 +1684,8 @@
       return;
     }
 
-    const btnText = isAlbumMode ? '📋 列表' : `圖影 (${effectiveList.length})`;
-    const titleText = isAlbumMode ? '切換回原生檔案列表' : '一鍵切換為深色瀑布流相簿檢視';
+    const btnText = isAlbumMode ? dict.listBtn : dict.toggleBtn(effectiveList.length);
+    const titleText = isAlbumMode ? dict.toggleTitleOn : dict.toggleTitleOff;
     ensureButtonVisible(btnText, titleText, isAlbumMode);
   }
 
@@ -1989,142 +1946,137 @@
   }
 })();
 
-
-
 function hideDownloadExtensionOverlays() {
-    const isProtectedCore = (node) => {
-      if (!node || node.nodeType !== 1) return true;
-      const id = node.id || '';
-      const tag = node.tagName || '';
-      if (['HTML', 'BODY', 'MAIN', 'HEADER', 'NAV', 'SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT'].includes(tag)) return true;
-      if (['root', 'app', 'pulo-album-root', 'pulo-album-menubar-group', 'pulo-lightbox', 'pulo-lb-badge-style'].includes(id)) return true;
-      if (node.closest('#pulo-album-menubar-group')) return true;
-      if (node.querySelector('#pulo-album-root, #pulo-album-menubar-group, #pulo-lightbox')) return true;
-      if (node.classList && (
-        node.classList.contains('pulo-album-card') ||
-        node.classList.contains('pulo-album-thumb-wrap') ||
-        node.classList.contains('pulo-album-thumb') ||
-        node.classList.contains('pulo-album-caption') ||
-        node.classList.contains('pulo-album-toolbar') ||
-        node.classList.contains('pulo-album-grid') ||
-        node.classList.contains('pulo-masonry-col') ||
-        node.classList.contains('pulo-lightbox-img') ||
-        node.classList.contains('pulo-lightbox-video') ||
-        node.classList.contains('pulo-lightbox-bar') ||
-        node.classList.contains('pulo-lightbox-nav') ||
-        node.classList.contains('pulo-lightbox-close')
-      )) return true;
-      return false;
-    };
-
-    const nukeElement = (el) => {
-      if (!isProtectedCore || isProtectedCore(el)) return;
-      try {
-        if (typeof el.hidePopover === 'function' && el.matches && el.matches(':popover-open')) {
-          el.hidePopover();
-        }
-      } catch (e) {}
-
-      el.style.setProperty('display', 'none', 'important');
-      el.style.setProperty('visibility', 'hidden', 'important');
-      el.style.setProperty('opacity', '0', 'important');
-      el.style.setProperty('pointer-events', 'none', 'important');
-      el.style.setProperty('width', '0px', 'important');
-      el.style.setProperty('height', '0px', 'important');
-      el.style.setProperty('min-width', '0px', 'important');
-      el.style.setProperty('min-height', '0px', 'important');
-      el.style.setProperty('max-width', '0px', 'important');
-      el.style.setProperty('max-height', '0px', 'important');
-      el.style.setProperty('overflow', 'hidden', 'important');
-      el.style.setProperty('transform', 'scale(0)', 'important');
-      el.style.setProperty('clip-path', 'inset(100%)', 'important');
-      el.setAttribute('aria-hidden', 'true');
-    };
-
-    // 1. Direct ID/class match for Neat Download Manager (#neatDiv...) and Mister Download
-    const directSelectors = '[id^="neatDiv" i], [class*="neatDiv" i], [id*="neat-download" i], [class*="neat-download" i], [id*="mister" i][id*="download" i], [class*="mister" i][class*="download" i]';
-    document.querySelectorAll(directSelectors).forEach(nukeElement);
-
-    // 2. Keyword match across body elements & shadowRoots (including inside album/lightbox containers)
-    const keywords = /mister\s*download(?:\s*manager)?|neat\s*download|mp4\s*file|下載 .*mp4|下載原圖.*mp4|下載影片|拖曳圖示可將其移至其他角落|移至影片外側/i;
-    const allEls = Array.from(document.querySelectorAll('body *'));
-    for (const el of allEls) {
-      if (isProtectedCore(el)) continue;
-      const txt = (el.innerText || el.textContent || '').trim();
-      const shadowTxt = el.shadowRoot ? (el.shadowRoot.textContent || '') : '';
-      if (keywords.test(txt) || keywords.test(shadowTxt)) {
-        let target = el;
-        while (
-          target.parentElement &&
-          !isProtectedCore(target.parentElement) &&
-          (target.parentElement.innerText || target.parentElement.textContent || '').trim().length <= txt.length + 50
-        ) {
-          target = target.parentElement;
-        }
-        nukeElement(target);
-      }
-    }
-
-    // 3. Floating corner badges / shadowRoot / popovers injected over media cards or lightbox
-    const mediaAnchors = Array.from(document.querySelectorAll(
-      '#pulo-album-root .pulo-album-card, #pulo-lightbox .pulo-lightbox-video.is-active-media, #pulo-lightbox .pulo-lightbox-img:not(.is-hidden-media)'
-    ));
-    const anchorRects = mediaAnchors
-      .map(a => a.getBoundingClientRect())
-      .filter(r => r.width > 0 && r.height > 0);
-
-    const floatCandidates = Array.from(document.querySelectorAll('body > div, body > span, body > a, body > button, #pulo-album-root > div, #pulo-album-root .pulo-album-card > *, [popover], dialog'));
-    for (const el of floatCandidates) {
-      if (isProtectedCore(el)) continue;
-      const isPopover = el.matches ? el.matches(':popover-open') : false;
-      const cs = window.getComputedStyle(el);
-      const isFloating = isPopover || cs.position === 'fixed' || cs.position === 'absolute';
-      if (!isFloating) continue;
-
-      const r = el.getBoundingClientRect();
-      const isBadgeSize = (r.width > 0 && r.height > 0 && r.width <= 320 && r.height <= 120);
-      const nearAnyMedia = anchorRects.some(vr => (
-        r.left >= vr.left - 80 &&
-        r.right <= vr.right + 80 &&
-        r.top >= vr.top - 80 &&
-        r.bottom <= vr.bottom + 80
-      ));
-
-      if (isPopover || el.shadowRoot || (isBadgeSize && nearAnyMedia)) {
-        nukeElement(el);
-      }
-    }
-  }
-
-  let extSweepRaf = null;
-  const scheduleExtSweep = () => {
-    if (extSweepRaf) return;
-    extSweepRaf = requestAnimationFrame(() => {
-      extSweepRaf = null;
-      if (!document.hidden) {
-        hideDownloadExtensionOverlays();
-      }
-    });
+  const isProtectedCore = (node) => {
+    if (!node || node.nodeType !== 1) return true;
+    const id = node.id || '';
+    const tag = node.tagName || '';
+    if (['HTML', 'BODY', 'MAIN', 'HEADER', 'NAV', 'SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT'].includes(tag)) return true;
+    if (['root', 'app', 'pulo-album-root', 'pulo-album-menubar-group', 'pulo-lightbox', 'pulo-lb-badge-style'].includes(id)) return true;
+    if (node.closest('#pulo-album-menubar-group')) return true;
+    if (node.querySelector('#pulo-album-root, #pulo-album-menubar-group, #pulo-lightbox')) return true;
+    if (node.classList && (
+      node.classList.contains('pulo-album-card') ||
+      node.classList.contains('pulo-album-thumb-wrap') ||
+      node.classList.contains('pulo-album-thumb') ||
+      node.classList.contains('pulo-album-caption') ||
+      node.classList.contains('pulo-album-toolbar') ||
+      node.classList.contains('pulo-album-grid') ||
+      node.classList.contains('pulo-masonry-col') ||
+      node.classList.contains('pulo-lightbox-img') ||
+      node.classList.contains('pulo-lightbox-video') ||
+      node.classList.contains('pulo-lightbox-bar') ||
+      node.classList.contains('pulo-lightbox-nav') ||
+      node.classList.contains('pulo-lightbox-close')
+    )) return true;
+    return false;
   };
 
-  const extGuardObserver = new MutationObserver(() => {
-    if (document.getElementById('pulo-lightbox') || document.getElementById('pulo-album-root')) {
-      scheduleExtSweep();
-    }
-  });
+  const nukeElement = (el) => {
+    if (!el || isProtectedCore(el)) return;
+    try {
+      if (typeof el.hidePopover === 'function' && el.matches && el.matches(':popover-open')) {
+        el.hidePopover();
+      }
+    } catch (e) {}
 
-  if (document.body) {
-    extGuardObserver.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['style', 'class', 'open', 'popover']
-    });
+    el.style.setProperty('display', 'none', 'important');
+    el.style.setProperty('visibility', 'hidden', 'important');
+    el.style.setProperty('opacity', '0', 'important');
+    el.style.setProperty('pointer-events', 'none', 'important');
+    el.style.setProperty('width', '0px', 'important');
+    el.style.setProperty('height', '0px', 'important');
+    el.style.setProperty('min-width', '0px', 'important');
+    el.style.setProperty('min-height', '0px', 'important');
+    el.style.setProperty('max-width', '0px', 'important');
+    el.style.setProperty('max-height', '0px', 'important');
+    el.style.setProperty('overflow', 'hidden', 'important');
+    el.style.setProperty('transform', 'scale(0)', 'important');
+    el.style.setProperty('clip-path', 'inset(100%)', 'important');
+    el.setAttribute('aria-hidden', 'true');
+  };
+
+  const directSelectors = '[id^="neatDiv" i], [class*="neatDiv" i], [id*="neat-download" i], [class*="neat-download" i], [id*="mister" i][id*="download" i], [class*="mister" i][class*="download" i]';
+  document.querySelectorAll(directSelectors).forEach(nukeElement);
+
+  const keywords = /mister\s*download(?:\s*manager)?|neat\s*download|mp4\s*file|下載 .*mp4|下載原圖.*mp4|下載影片|拖曳圖示可將其移至其他角落|移至影片外側/i;
+  const allEls = Array.from(document.querySelectorAll('body *'));
+  for (const el of allEls) {
+    if (isProtectedCore(el)) continue;
+    const txt = (el.innerText || el.textContent || '').trim();
+    const shadowTxt = el.shadowRoot ? (el.shadowRoot.textContent || '') : '';
+    if (keywords.test(txt) || keywords.test(shadowTxt)) {
+      let target = el;
+      while (
+        target.parentElement &&
+        !isProtectedCore(target.parentElement) &&
+        (target.parentElement.innerText || target.parentElement.textContent || '').trim().length <= txt.length + 50
+      ) {
+        target = target.parentElement;
+      }
+      nukeElement(target);
+    }
   }
 
-  setInterval(() => {
-    if (document.hidden) return;
-    if (document.getElementById('pulo-lightbox') || document.getElementById('pulo-album-root')) {
+  const mediaAnchors = Array.from(document.querySelectorAll(
+    '#pulo-album-root .pulo-album-card, #pulo-lightbox .pulo-lightbox-video.is-active-media, #pulo-lightbox .pulo-lightbox-img:not(.is-hidden-media)'
+  ));
+  const anchorRects = mediaAnchors
+    .map(a => a.getBoundingClientRect())
+    .filter(r => r.width > 0 && r.height > 0);
+
+  const floatCandidates = Array.from(document.querySelectorAll('body > div, body > span, body > a, body > button, #pulo-album-root > div, #pulo-album-root .pulo-album-card > *, [popover], dialog'));
+  for (const el of floatCandidates) {
+    if (isProtectedCore(el)) continue;
+    const isPopover = el.matches ? el.matches(':popover-open') : false;
+    const cs = window.getComputedStyle(el);
+    const isFloating = isPopover || cs.position === 'fixed' || cs.position === 'absolute';
+    if (!isFloating) continue;
+
+    const r = el.getBoundingClientRect();
+    const isBadgeSize = (r.width > 0 && r.height > 0 && r.width <= 320 && r.height <= 120);
+    const nearAnyMedia = anchorRects.some(vr => (
+      r.left >= vr.left - 80 &&
+      r.right <= vr.right + 80 &&
+      r.top >= vr.top - 80 &&
+      r.bottom <= vr.bottom + 80
+    ));
+
+    if (isPopover || el.shadowRoot || (isBadgeSize && nearAnyMedia)) {
+      nukeElement(el);
+    }
+  }
+}
+
+let extSweepRaf = null;
+const scheduleExtSweep = () => {
+  if (extSweepRaf) return;
+  extSweepRaf = requestAnimationFrame(() => {
+    extSweepRaf = null;
+    if (!document.hidden) {
       hideDownloadExtensionOverlays();
     }
-  }, 250);
+  });
+};
+
+const extGuardObserver = new MutationObserver(() => {
+  if (document.getElementById('pulo-lightbox') || document.getElementById('pulo-album-root')) {
+    scheduleExtSweep();
+  }
+});
+
+if (document.body) {
+  extGuardObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['style', 'class', 'open', 'popover']
+  });
+}
+
+setInterval(() => {
+  if (document.hidden) return;
+  if (document.getElementById('pulo-lightbox') || document.getElementById('pulo-album-root')) {
+    hideDownloadExtensionOverlays();
+  }
+}, 250);
