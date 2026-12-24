@@ -135,6 +135,39 @@
     return VID_EXT_REGEX.test(nameOrPath || '') ? 'video' : 'image';
   }
 
+  function isNativeSelectionActive() {
+    if (window.__puloManualSelectionMode) return true;
+
+    if (
+      document.querySelector(
+        '.list-wrapper.selecting, .list-wrapper.selection-mode, ul.dir.selecting, ul.dir.selection-mode, .pulo-selection-mode, #filter-bar.pulo-selection-filter-active'
+      )
+    ) {
+      return true;
+    }
+
+    const selectBtn = document.getElementById('select-button');
+    if (
+      selectBtn &&
+      (selectBtn.getAttribute('aria-pressed') === 'true' ||
+        selectBtn.classList.contains('toggled') ||
+        selectBtn.classList.contains('active') ||
+        selectBtn.classList.contains('selected'))
+    ) {
+      return true;
+    }
+
+    const checkboxes = Array.from(document.querySelectorAll('ul.dir > li input[type="checkbox"]'));
+    if (checkboxes.some(cb => cb && cb.checked)) return true;
+
+    return checkboxes.some(cb => {
+      if (!cb || !cb.isConnected) return false;
+      const rect = cb.getBoundingClientRect();
+      const style = window.getComputedStyle(cb);
+      return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0;
+    });
+  }
+
   let autoFullscreenByAlbum = false;
 
   function getFullscreenElement() {
@@ -1810,7 +1843,8 @@
 
   function isMediaPreviewClickTarget(clickedEl) {
     if (!clickedEl || clickedEl.nodeType !== 1) return false;
-    if (clickedEl.closest('button, input, select, textarea, label, [role="button"]')) return false;
+    if (isNativeSelectionActive()) return false;
+    if (clickedEl.closest('button, input, select, textarea, label, [role="button"], .selected, [aria-selected="true"]')) return false;
 
     const mediaEl = clickedEl.closest(
       'img, video, canvas, picture, svg, [role="img"], .icon, .font-icon, .thumb, .thumbnail, .preview, [class*="thumb" i], [class*="preview" i], [class*="icon" i]'
@@ -1873,6 +1907,7 @@
 
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (isNativeSelectionActive()) return;
     const t = e.target;
     if (!t || t.closest('#pulo-album-root, #pulo-album-menubar-group, #pulo-lightbox')) return;
 
