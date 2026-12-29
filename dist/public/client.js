@@ -178,9 +178,10 @@
       || null;
   }
 
-  function enterAlbumFullscreen() {
+function enterAlbumFullscreen() {
     try {
       if (getFullscreenElement()) return;
+      if (navigator.userActivation && navigator.userActivation.isActive === false) return;
       const el = document.documentElement;
       const req = el.requestFullscreen
         || el.webkitRequestFullscreen
@@ -200,7 +201,6 @@
       autoFullscreenByAlbum = false;
     }
   }
-
   function exitAlbumFullscreenIfAuto() {
     try {
       const fsEl = getFullscreenElement();
@@ -803,6 +803,16 @@
     document.head.appendChild(style);
   }
 
+  function syncLightboxZoomLayer(imgEl, scaleVal) {
+    const lb = document.getElementById('pulo-lightbox');
+    if (!lb) return;
+    const isZoomed = (Number(scaleVal) || 1) > 1.001;
+    lb.classList.toggle('is-zoomed', isZoomed);
+    if (imgEl) {
+      imgEl.style.zIndex = '2';
+    }
+  }
+
   function updateZoomIndicator(scaleVal) {
     const dict = getAlbumDict();
     const lb = document.getElementById('pulo-lightbox');
@@ -841,6 +851,7 @@
       imgEl.style.opacity = '';
       imgEl.style.cursor = 'grab';
     }
+    syncLightboxZoomLayer(imgEl, 1);
     updateZoomIndicator(1);
   }
 
@@ -875,6 +886,7 @@
       lbPanY = 0;
       imgEl.style.transform = '';
       imgEl.style.cursor = 'grab';
+      syncLightboxZoomLayer(imgEl, 1);
       updateZoomIndicator(1);
     } else {
       lbScale = scaleVal;
@@ -885,6 +897,7 @@
       imgEl.dataset.lbPanY = String(lbPanY);
       imgEl.style.transform = `translate3d(${lbPanX}px, ${lbPanY}px, 0) scale(${lbScale})`;
       imgEl.style.cursor = 'grab';
+      syncLightboxZoomLayer(imgEl, lbScale);
       updateZoomIndicator(lbScale);
     }
   }
@@ -1053,7 +1066,7 @@
     lb.addEventListener('mousedown', (e) => {
       if (isSlideshowMode) return;
       if (e.button !== 0) return;
-      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar')) return;
+      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip')) return;
       e.preventDefault();
       beginSingleGesture(e.clientX, e.clientY);
     });
@@ -1070,7 +1083,7 @@
 
     lb.addEventListener('touchstart', (e) => {
       if (isSlideshowMode) return;
-      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar')) return;
+      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip')) return;
       if (!e.touches) return;
 
       if (e.touches.length >= 2) {
@@ -1083,7 +1096,7 @@
     }, { passive: false });
 
     lb.addEventListener('touchmove', (e) => {
-      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar')) return;
+      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip')) return;
       if (!e.touches) return;
 
       if (e.touches.length >= 2) {
@@ -1147,6 +1160,7 @@
   window.addEventListener('wheel', (e) => {
     const lb = document.getElementById('pulo-lightbox');
     if (!lb || !lb.isConnected || isSlideshowMode) return;
+    if (e.target && e.target.closest && e.target.closest('.pulo-lightbox-filmstrip')) return;
     const curItem = getFilteredMediaList()[lightboxIndex];
     if (!curItem || curItem.type === 'video') return;
     const imgEl = lb.querySelector('.pulo-lightbox-img');
@@ -1242,6 +1256,245 @@
     } else if (ssSec) {
       ssSec.remove();
     }
+  }
+
+  // 底片條影片縮圖快取與擷取
+  const filmstripVideoThumbCache = new Map();
+  const filmstripVideoThumbPending = new Set();
+
+  function captureVideoFrameThumb(videoUrl, callback) {
+    if (!videoUrl) return callback(null);
+    if (filmstripVideoThumbCache.has(videoUrl)) {
+      return callback(filmstripVideoThumbCache.get(videoUrl));
+    }
+    if (filmstripVideoThumbPending.has(videoUrl)) return;
+    filmstripVideoThumbPending.add(videoUrl);
+
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'metadata';
+    v.crossOrigin = 'anonymous';
+
+    let finished = false;
+    const finish = (dataUrl) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      filmstripVideoThumbPending.delete(videoUrl);
+      try {
+        v.onloadeddata = null;
+        v.onseeked = null;
+        v.onerror = null;
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      } catch (e) {}
+      if (dataUrl) filmstripVideoThumbCache.set(videoUrl, dataUrl);
+      callback(dataUrl || null);
+    };
+
+    const timer = setTimeout(() => finish(null), 4500);
+
+    const grab = () => {
+      try {
+        if (!v.videoWidth || !v.videoHeight) return finish(null);
+        const canvas = document.createElement('canvas');
+        const targetW = 160;
+        const targetH = Math.max(90, Math.round((v.videoHeight / v.videoWidth) * targetW));
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return finish(null);
+        ctx.drawImage(v, 0, 0, targetW, targetH);
+        finish(canvas.toDataURL('image/jpeg', 0.72));
+      } catch (e) {
+        finish(null);
+      }
+    };
+
+    v.onloadeddata = () => {
+      const seekTo = (v.duration && Number.isFinite(v.duration) && v.duration > 1) ? 0.5 : 0;
+      if (seekTo > 0) {
+        v.currentTime = seekTo;
+      } else {
+        grab();
+      }
+    };
+    v.onseeked = grab;
+    v.onerror = () => finish(null);
+    v.src = videoUrl;
+  }
+
+  function getFilmstripVisibleRange(stripEl, viewList, centerIdx) {
+    const cards = Array.from(stripEl.querySelectorAll('.pulo-filmstrip-item'));
+    const total = cards.length;
+    if (total === 0) return { start: 0, end: -1 };
+
+    const pad = isNarrowDevice() ? 5 : 10;
+    const viewLeft = stripEl.scrollLeft;
+    const viewRight = viewLeft + stripEl.clientWidth;
+
+    let firstVis = -1;
+    let lastVis = -1;
+    for (let i = 0; i < total; i++) {
+      const el = cards[i];
+      const left = el.offsetLeft;
+      const right = left + el.offsetWidth;
+      if (right >= viewLeft - 120 && left <= viewRight + 120) {
+        if (firstVis === -1) firstVis = i;
+        lastVis = i;
+      }
+    }
+
+    if (firstVis === -1) {
+      return {
+        start: Math.max(0, centerIdx - pad),
+        end: Math.min(total - 1, centerIdx + pad)
+      };
+    }
+
+    return {
+      start: Math.max(0, firstVis - pad),
+      end: Math.min(total - 1, lastVis + pad)
+    };
+  }
+
+  function loadFilmstripRange(stripEl, viewList, centerIdx) {
+    if (!stripEl || !Array.isArray(viewList)) return;
+    const { start, end } = getFilmstripVisibleRange(stripEl, viewList, centerIdx);
+    const items = stripEl.querySelectorAll('.pulo-filmstrip-item');
+
+    for (let i = start; i <= end; i++) {
+      const el = items[i];
+      const item = viewList[i];
+      if (!el || !item) continue;
+
+      if (item.type === 'video') {
+        if (el.dataset.vthumbLoaded === '1') continue;
+        const cached = filmstripVideoThumbCache.get(item.url);
+        const applyThumb = (dataUrl) => {
+          if (!dataUrl || !el.isConnected) return;
+          el.dataset.vthumbLoaded = '1';
+          let img = el.querySelector('img.pulo-filmstrip-thumb');
+          if (!img) {
+            img = document.createElement('img');
+            img.className = 'pulo-filmstrip-thumb';
+            img.draggable = false;
+            img.alt = item.name || '';
+            const badge = el.querySelector('.pulo-filmstrip-video-badge');
+            if (badge) badge.style.display = 'none';
+            el.insertBefore(img, el.firstChild);
+          }
+          img.src = dataUrl;
+        };
+        if (cached) {
+          applyThumb(cached);
+        } else {
+          captureVideoFrameThumb(item.url, applyThumb);
+        }
+        continue;
+      }
+
+      const img = el.querySelector('img.pulo-filmstrip-thumb[data-src]');
+      if (!img || img.dataset.loaded === '1') continue;
+
+      img.dataset.loaded = '1';
+      img.decoding = 'async';
+      img.onload = () => img.classList.add('is-ready');
+      img.onerror = () => {
+        img.dataset.loaded = '0';
+      };
+      img.src = img.dataset.src;
+    }
+  }
+
+  function syncLightboxFilmstrip(lb, viewList, activeIdx) {
+    if (!lb) return;
+    let strip = lb.querySelector('.pulo-lightbox-filmstrip');
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.className = 'pulo-lightbox-filmstrip';
+      strip.setAttribute('role', 'tablist');
+      strip.addEventListener('mousedown', (e) => e.stopPropagation());
+      strip.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      strip.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
+      strip.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          strip.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }
+        e.stopPropagation();
+      }, { passive: false });
+
+      let scrollRaf = null;
+      strip.addEventListener('scroll', () => {
+        if (scrollRaf) return;
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = null;
+          const liveList = getFilteredMediaList();
+          loadFilmstripRange(strip, liveList, lightboxIndex);
+        });
+      }, { passive: true });
+
+      lb.appendChild(strip);
+    }
+
+    const expectedLen = viewList.length;
+    if (Number(strip.dataset.count || '-1') !== expectedLen) {
+      strip.dataset.count = String(expectedLen);
+      strip.innerHTML = '';
+
+      const frag = document.createDocumentFragment();
+      viewList.forEach((item, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pulo-filmstrip-item';
+        btn.dataset.index = String(i);
+        btn.title = item.name || '';
+
+        if (item.type === 'video') {
+          btn.innerHTML = `
+            <span class="pulo-filmstrip-video-badge">🎬</span>
+            <span class="pulo-filmstrip-label">${item.name || ''}</span>
+          `;
+        } else {
+          btn.innerHTML = `
+            <img class="pulo-filmstrip-thumb" data-src="${item.url}" alt="${item.name || ''}" draggable="false" />
+            <span class="pulo-filmstrip-label">${item.name || ''}</span>
+          `;
+        }
+
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const targetIdx = Number(btn.dataset.index);
+          if (Number.isNaN(targetIdx)) return;
+          openLightbox(targetIdx, isSlideshowMode);
+          if (isSlideshowMode && slideshowPlaying) startSlideshowTimer();
+        };
+
+        frag.appendChild(btn);
+      });
+      strip.appendChild(frag);
+    }
+
+    const cards = Array.from(strip.querySelectorAll('.pulo-filmstrip-item'));
+    cards.forEach((card, i) => {
+      card.classList.toggle('is-active', i === activeIdx);
+    });
+
+    const activeCard = cards[activeIdx];
+    if (activeCard) {
+      const targetLeft = activeCard.offsetLeft - (strip.clientWidth - activeCard.offsetWidth) / 2;
+      strip.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior: lb.dataset.stripInitialized === '1' ? 'smooth' : 'auto'
+      });
+      lb.dataset.stripInitialized = '1';
+    }
+
+    loadFilmstripRange(strip, viewList, activeIdx);
+    setTimeout(() => loadFilmstripRange(strip, getFilteredMediaList(), lightboxIndex), 80);
   }
 
   function openLightbox(idx, keepSlideshow, fromSlideshowEntry) {
@@ -1434,7 +1687,7 @@
     dl.setAttribute('download', item.name);
 
     preloadNeighbors(idx);
-    enterAlbumFullscreen();
+    syncLightboxFilmstrip(lb, viewList, idx);
   }
 
   function startSlideshow(startIdx) {
@@ -2071,7 +2324,12 @@ function hideDownloadExtensionOverlays() {
       node.classList.contains('pulo-lightbox-video') ||
       node.classList.contains('pulo-lightbox-bar') ||
       node.classList.contains('pulo-lightbox-nav') ||
-      node.classList.contains('pulo-lightbox-close')
+      node.classList.contains('pulo-lightbox-close') ||
+      node.classList.contains('pulo-lightbox-filmstrip') ||
+      node.classList.contains('pulo-filmstrip-item') ||
+      node.classList.contains('pulo-filmstrip-thumb') ||
+      node.classList.contains('pulo-filmstrip-video-badge') ||
+      node.classList.contains('pulo-filmstrip-label')
     )) return true;
     return false;
   };
