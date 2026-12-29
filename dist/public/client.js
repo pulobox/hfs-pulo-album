@@ -90,7 +90,9 @@
         zoomActiveTitle: 'Zoomed in; drag to pan details or click to reset to 1x',
         ssPlaying: (s) => `⏸ Pause (${s}s)`,
         ssPaused: (s) => `▶ Play (${s}s)`,
-        download: 'Download'
+        download: 'Download',
+        showFilmstrip: 'Show thumbnails',
+        hideFilmstrip: 'Hide thumbnails'
       };
     }
 
@@ -123,7 +125,9 @@
       zoomActiveTitle: '目前處於縮放狀態，拖曳可平移看細節；點擊回到 1x 後可左右切圖',
       ssPlaying: (s) => `⏸ 暫停 (${s}s)`,
       ssPaused: (s) => `▶ 播放 (${s}s)`,
-      download: '下載原圖'
+      download: '下載原圖',
+      showFilmstrip: '顯示預覽小圖列',
+      hideFilmstrip: '隱藏預覽小圖列'
     };
   }
 
@@ -178,7 +182,7 @@
       || null;
   }
 
-function enterAlbumFullscreen() {
+  function enterAlbumFullscreen() {
     try {
       if (getFullscreenElement()) return;
       if (navigator.userActivation && navigator.userActivation.isActive === false) return;
@@ -201,6 +205,7 @@ function enterAlbumFullscreen() {
       autoFullscreenByAlbum = false;
     }
   }
+
   function exitAlbumFullscreenIfAuto() {
     try {
       const fsEl = getFullscreenElement();
@@ -220,8 +225,6 @@ function enterAlbumFullscreen() {
     autoFullscreenByAlbum = false;
   }
 
-  let reopenAlbumFsAfterLbEsc = false;
-
   function onFullscreenChange() {
     const fsNow = getFullscreenElement();
     if (!fsNow) {
@@ -233,14 +236,6 @@ function enterAlbumFullscreen() {
         if (isAlbumMode && currentImages.length > 0) {
           renderAlbumView();
           syncMenuButton();
-          if (reopenAlbumFsAfterLbEsc || wasAutoAlbumFs) {
-            reopenAlbumFsAfterLbEsc = false;
-            setTimeout(() => {
-              if (isAlbumMode && lightboxIndex === -1 && !getFullscreenElement()) {
-                enterAlbumFullscreen();
-              }
-            }, 30);
-          }
         }
         return;
       }
@@ -272,10 +267,13 @@ function enterAlbumFullscreen() {
     puloHistoryDepth = 0;
   }
 
+  let filmstripCollapsed = false;
+
   function hideLightboxDomOnly() {
     stopSlideshowTimer();
     isSlideshowMode = false;
     slideshowPlaying = false;
+    filmstripCollapsed = false;
     lightboxIndex = -1;
     lbScale = 1;
     lbPanX = 0;
@@ -1066,7 +1064,7 @@ function enterAlbumFullscreen() {
     lb.addEventListener('mousedown', (e) => {
       if (isSlideshowMode) return;
       if (e.button !== 0) return;
-      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip')) return;
+      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip, .pulo-filmstrip-toggle-btn')) return;
       e.preventDefault();
       beginSingleGesture(e.clientX, e.clientY);
     });
@@ -1083,7 +1081,7 @@ function enterAlbumFullscreen() {
 
     lb.addEventListener('touchstart', (e) => {
       if (isSlideshowMode) return;
-      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip')) return;
+      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip, .pulo-filmstrip-toggle-btn')) return;
       if (!e.touches) return;
 
       if (e.touches.length >= 2) {
@@ -1096,7 +1094,7 @@ function enterAlbumFullscreen() {
     }, { passive: false });
 
     lb.addEventListener('touchmove', (e) => {
-      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip')) return;
+      if (e.target.closest('.pulo-lightbox-nav, .pulo-lightbox-close, .pulo-lightbox-bar, .pulo-lightbox-filmstrip, .pulo-filmstrip-toggle-btn')) return;
       if (!e.touches) return;
 
       if (e.touches.length >= 2) {
@@ -1160,7 +1158,7 @@ function enterAlbumFullscreen() {
   window.addEventListener('wheel', (e) => {
     const lb = document.getElementById('pulo-lightbox');
     if (!lb || !lb.isConnected || isSlideshowMode) return;
-    if (e.target && e.target.closest && e.target.closest('.pulo-lightbox-filmstrip')) return;
+    if (e.target && e.target.closest && e.target.closest('.pulo-lightbox-filmstrip, .pulo-filmstrip-toggle-btn')) return;
     const curItem = getFilteredMediaList()[lightboxIndex];
     if (!curItem || curItem.type === 'video') return;
     const imgEl = lb.querySelector('.pulo-lightbox-img');
@@ -1409,6 +1407,64 @@ function enterAlbumFullscreen() {
     }
   }
 
+  function syncFilmstripToggle(lb) {
+    if (!lb) return;
+    const dict = getAlbumDict();
+    const strip = lb.querySelector('.pulo-lightbox-filmstrip');
+    if (!strip) return;
+
+    let btn = lb.querySelector('.pulo-filmstrip-toggle-btn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pulo-filmstrip-toggle-btn';
+      btn.addEventListener('mousedown', (e) => e.stopPropagation());
+      btn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        filmstripCollapsed = !filmstripCollapsed;
+        syncFilmstripToggle(lb);
+        if (!filmstripCollapsed) {
+          loadFilmstripRange(strip, getFilteredMediaList(), lightboxIndex);
+        }
+      };
+      lb.appendChild(btn);
+    }
+
+    lb.classList.toggle('is-filmstrip-collapsed', filmstripCollapsed);
+    btn.innerHTML = filmstripCollapsed
+      ? '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,2.2 10.4,9.2 1.6,9.2" fill="currentColor"/></svg>'
+      : '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><polygon points="1.6,2.8 10.4,2.8 6,9.8" fill="currentColor"/></svg>';
+    const label = filmstripCollapsed ? dict.showFilmstrip : dict.hideFilmstrip;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+
+    const rect = strip.getBoundingClientRect();
+    const hasRect = rect.width > 0 && rect.height > 0;
+    const fallbackLeft = isNarrowDevice()
+      ? 10
+      : Math.round(Math.max(12, (window.innerWidth - Math.min(window.innerWidth * 0.96, 1440)) / 2 + 10));
+
+    if (!filmstripCollapsed && hasRect) {
+      const anchorLeft = Math.max(10, Math.round(rect.left));
+      const anchorBottom = Math.max(10, Math.round(window.innerHeight - rect.top + 2));
+      btn.dataset.anchorLeft = String(anchorLeft);
+      btn.dataset.anchorBottom = String(anchorBottom);
+      btn.style.left = `${anchorLeft}px`;
+      btn.style.bottom = `${anchorBottom}px`;
+      btn.style.top = 'auto';
+      btn.style.transform = 'translateY(0px)';
+    } else {
+      const anchorLeft = Number(btn.dataset.anchorLeft) || fallbackLeft;
+      const anchorBottom = Number(btn.dataset.anchorBottom) || 76;
+      const dropPx = Math.max(0, anchorBottom - 10);
+      btn.style.left = `${anchorLeft}px`;
+      btn.style.bottom = `${anchorBottom}px`;
+      btn.style.top = 'auto';
+      btn.style.transform = `translateY(${dropPx}px)`;
+    }
+  }
   function syncLightboxFilmstrip(lb, viewList, activeIdx) {
     if (!lb) return;
     let strip = lb.querySelector('.pulo-lightbox-filmstrip');
@@ -1484,7 +1540,7 @@ function enterAlbumFullscreen() {
     });
 
     const activeCard = cards[activeIdx];
-    if (activeCard) {
+    if (activeCard && !filmstripCollapsed) {
       const targetLeft = activeCard.offsetLeft - (strip.clientWidth - activeCard.offsetWidth) / 2;
       strip.scrollTo({
         left: Math.max(0, targetLeft),
@@ -1493,8 +1549,14 @@ function enterAlbumFullscreen() {
       lb.dataset.stripInitialized = '1';
     }
 
-    loadFilmstripRange(strip, viewList, activeIdx);
-    setTimeout(() => loadFilmstripRange(strip, getFilteredMediaList(), lightboxIndex), 80);
+    syncFilmstripToggle(lb);
+    if (!filmstripCollapsed) {
+      loadFilmstripRange(strip, viewList, activeIdx);
+      setTimeout(() => {
+        loadFilmstripRange(strip, getFilteredMediaList(), lightboxIndex);
+        syncFilmstripToggle(lb);
+      }, 80);
+    }
   }
 
   function openLightbox(idx, keepSlideshow, fromSlideshowEntry) {
@@ -1695,6 +1757,7 @@ function enterAlbumFullscreen() {
     if (!Array.isArray(viewList) || viewList.length === 0) return;
     isSlideshowMode = true;
     slideshowPlaying = true;
+    filmstripCollapsed = true;
     openLightbox(typeof startIdx === 'number' ? startIdx : 0, true, true);
     startSlideshowTimer();
     enterAlbumFullscreen();
@@ -2201,19 +2264,10 @@ function enterAlbumFullscreen() {
       if (lightboxIndex !== -1 || Boolean(document.getElementById('pulo-lightbox'))) {
         e.preventDefault();
         e.stopPropagation();
-        reopenAlbumFsAfterLbEsc = Boolean(getFullscreenElement()) || autoFullscreenByAlbum;
         closeLightbox();
         if (isAlbumMode && currentImages.length > 0) {
           renderAlbumView();
           syncMenuButton();
-          if (reopenAlbumFsAfterLbEsc) {
-            setTimeout(() => {
-              reopenAlbumFsAfterLbEsc = false;
-              if (isAlbumMode && lightboxIndex === -1 && !getFullscreenElement()) {
-                enterAlbumFullscreen();
-              }
-            }, 40);
-          }
         }
         return;
       }
@@ -2246,6 +2300,8 @@ function enterAlbumFullscreen() {
     if (lightboxIndex !== -1 && typeof lbSyncTransform === 'function') {
       lbSyncTransform(false);
     }
+    const lb = document.getElementById('pulo-lightbox');
+    if (lb) syncFilmstripToggle(lb);
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -2326,6 +2382,7 @@ function hideDownloadExtensionOverlays() {
       node.classList.contains('pulo-lightbox-nav') ||
       node.classList.contains('pulo-lightbox-close') ||
       node.classList.contains('pulo-lightbox-filmstrip') ||
+      node.classList.contains('pulo-filmstrip-toggle-btn') ||
       node.classList.contains('pulo-filmstrip-item') ||
       node.classList.contains('pulo-filmstrip-thumb') ||
       node.classList.contains('pulo-filmstrip-video-badge') ||
