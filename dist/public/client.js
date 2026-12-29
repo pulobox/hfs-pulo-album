@@ -121,7 +121,7 @@
       nextAria: '下一張',
       zoomIdleText: '🔍 1x · 左右滑動切圖',
       zoomIdleTitle: '目前為 1x 原圖比例，可左右滑動切換上下一張',
-      zoomActiveText: (f) => `🔍 ${f} · 拖曳看細節（點此回 1x 切圖）`,
+      zoomActiveText: (f) =>  `🔍 ${f} · 點回 1x 切圖）`,
       zoomActiveTitle: '目前處於縮放狀態，拖曳可平移看細節；點擊回到 1x 後可左右切圖',
       ssPlaying: (s) => `⏸ 暫停 (${s}s)`,
       ssPaused: (s) => `▶ 播放 (${s}s)`,
@@ -1752,7 +1752,7 @@
     syncLightboxFilmstrip(lb, viewList, idx);
   }
 
-  function startSlideshow(startIdx) {
+function startSlideshow(startIdx) {
     const viewList = getFilteredMediaList();
     if (!Array.isArray(viewList) || viewList.length === 0) return;
     isSlideshowMode = true;
@@ -1769,15 +1769,15 @@
     card.className = 'pulo-album-card';
     if (item.type === 'video') {
       card.innerHTML = `
-        <div class="pulo-album-thumb-wrap" style="min-height: 140px; position: relative; display:flex; align-items:center; justify-content:center; background:#14171d;">
-          <video class="pulo-album-thumb is-ready" src="${item.url}#t=0.5" preload="metadata" muted playsinline style="width:100%; height:100%; object-fit:cover; display:block;"></video>
-          <span style="position:absolute; right:8px; bottom:8px; padding:2px 8px; border-radius:999px; font-size:12px; background:rgba(15,23,42,0.85); color:#fff; border:1px solid rgba(255,255,255,0.2);">${dict.videoBadge}</span>
+        <div class="pulo-album-thumb-wrap is-video-wrap">
+          <video class="pulo-album-thumb is-ready" src="${item.url}#t=0.5" preload="metadata" muted playsinline></video>
+          <span class="pulo-video-badge">${dict.videoBadge}</span>
         </div>
         <div class="pulo-album-caption">${dict.videoBadge} ${item.name}</div>
       `;
     } else {
       card.innerHTML = `
-        <div class="pulo-album-thumb-wrap" style="min-height: 120px;">
+        <div class="pulo-album-thumb-wrap">
           <img class="pulo-album-thumb" data-src="${item.url}" alt="${item.name}" decoding="async" />
         </div>
         <div class="pulo-album-caption">${item.name}</div>
