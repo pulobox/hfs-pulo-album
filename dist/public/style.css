@@ -646,3 +646,170 @@ html.pulo-album-mode .list-wrapper {
 .pulo-lightbox-filmstrip::-webkit-scrollbar-thumb:hover {
   background: rgba(226, 232, 240, 0.96) !important;
 }
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-filmstrip {
+  display: none !important;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-img,
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-video {
+  max-height: calc(100dvh - 125px) !important;
+}
+
+.pulo-filmstrip-toggle-btn {
+  position: fixed;
+  left: max(12px, calc((100vw - min(96vw, 1440px)) / 2 + 10px));
+  bottom: 76px;
+  z-index: 100004 !important;
+  width: 30px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: none;
+  background: rgba(15, 18, 24, 0.94);
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pulo-filmstrip-toggle-btn:hover {
+  background: rgba(59, 130, 246, 0.45);
+  color: #ffffff;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-filmstrip-toggle-btn {
+  bottom: 10px;
+  border-radius: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+@media (max-width: 768px) {
+  .pulo-filmstrip-toggle-btn {
+    left: 10px;
+    bottom: 66px;
+  }
+
+  #pulo-lightbox.is-filmstrip-collapsed .pulo-filmstrip-toggle-btn {
+    bottom: 10px;
+  }
+}
+
+.pulo-filmstrip-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: #cbd5e1;
+  background: rgba(15, 18, 24, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pulo-filmstrip-toggle-btn {
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pulo-filmstrip-toggle-btn:hover {
+  color: #60a5fa;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-filmstrip-track {
+  display: none !important;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-filmstrip {
+  padding: 0;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-filmstrip-header {
+  border-bottom: 0;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-img,
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-video {
+  max-height: calc(100dvh - 118px) !important;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-filmstrip {
+  display: none !important;
+}
+
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-img,
+#pulo-lightbox.is-filmstrip-collapsed .pulo-lightbox-video {
+  max-height: calc(100dvh - 124px) !important;
+}
+
+#pulo-lightbox .pulo-filmstrip-toggle-btn {
+  position: fixed;
+  z-index: 100004 !important;
+  width: 30px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(15, 18, 24, 0.96);
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+}
+
+#pulo-lightbox .pulo-filmstrip-toggle-btn:hover {
+  background: rgba(59, 130, 246, 0.55);
+  color: #ffffff;
+}
+
+#pulo-lightbox .pulo-filmstrip-toggle-btn svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+#pulo-lightbox .pulo-filmstrip-toggle-btn {
+  position: fixed;
+  z-index: 100004 !important;
+  width: 30px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(15, 18, 24, 0.96);
+  color: #e2e8f0;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+  will-change: transform;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, color 0.15s ease;
+}
+
+#pulo-lightbox .pulo-filmstrip-toggle-btn svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+#pulo-lightbox .pulo-filmstrip-toggle-btn:hover {
+  background: rgba(59, 130, 246, 0.55);
+  color: #ffffff;
+}
