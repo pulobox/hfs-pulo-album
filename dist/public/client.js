@@ -121,7 +121,7 @@
       nextAria: '下一張',
       zoomIdleText: '🔍 1x · 左右滑動切圖',
       zoomIdleTitle: '目前為 1x 原圖比例，可左右滑動切換上下一張',
-      zoomActiveText: (f) =>  `🔍 ${f} · 點回 1x 切圖）`,
+      zoomActiveText: (f) =>  `🔍 ${f} ·（點此回 1x 切圖）`,
       zoomActiveTitle: '目前處於縮放狀態，拖曳可平移看細節；點擊回到 1x 後可左右切圖',
       ssPlaying: (s) => `⏸ 暫停 (${s}s)`,
       ssPaused: (s) => `▶ 播放 (${s}s)`,
