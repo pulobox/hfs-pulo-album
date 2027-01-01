@@ -2,7 +2,7 @@
 // 【pulo-album（深色畫廊・工具列一鍵相簿檢視引擎）】
 // =========================================================================
 
-exports.description = "pulo-album — HFS 3 圖庫・工具列一鍵相簿檢視引擎 / One-Click Dark Gallery Album Viewer for HFS 3 "
+exports.description = "pulo-album — One-Click Dark Gallery Album Viewer for HFS 3 "
 exports.version = 5.0
 exports.apiRequired = 9.6
 exports.repo = "pulobox/hfs-pulo-album"
